@@ -1,4 +1,7 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import { getSupabaseClient, type MobileSupabaseClient } from '@/lib/supabase';
+import { SYNC_QUEUE_STORAGE_KEY } from '@/lib/storage/preferencesStorage';
 import {
   loadWorkoutSessions,
   markSessionSynced,
@@ -47,6 +50,14 @@ export async function pushSession(
   });
   if (workoutError) return false;
 
+  // Upsert never deletes, so children dropped in an edit must be cleared
+  // first — otherwise the next pull resurrects them (sets cascade on FK).
+  const { error: clearError } = await client
+    .from('workout_exercises')
+    .delete()
+    .eq('workout_id', session.id);
+  if (clearError) return false;
+
   const exercises = session.exercises.map((exercise, index) => ({
     id: exercise.id,
     workout_id: session.id,
@@ -81,16 +92,62 @@ export async function pushSession(
   return true;
 }
 
-/** Deletes one session from Supabase (exercises/sets cascade), so pull cannot resurrect it. */
+/** Deletes one session from Supabase (exercises/sets cascade), so pull cannot resurrect it.
+ * A delete that could not run remotely is queued and retried on the next launch sync. */
 export async function deleteRemoteSession(
   sessionId: string,
   client: SupabaseClientLike | null = getSupabaseClient()
+): Promise<boolean> {
+  const deleted = await remoteDelete(sessionId, client);
+  if (!deleted) await queuePendingDelete(sessionId);
+  return deleted;
+}
+
+async function remoteDelete(
+  sessionId: string,
+  client: SupabaseClientLike | null
 ): Promise<boolean> {
   if (!client) return false;
   const user = await signedInUser(client);
   if (!user) return false;
   const { error } = await client.from('workouts').delete().eq('id', sessionId);
   return !error;
+}
+
+async function loadPendingDeletes(): Promise<string[]> {
+  try {
+    const raw = await AsyncStorage.getItem(SYNC_QUEUE_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+async function savePendingDeletes(ids: string[]): Promise<void> {
+  try {
+    await AsyncStorage.setItem(SYNC_QUEUE_STORAGE_KEY, JSON.stringify(ids));
+  } catch {
+    // Keep the delete flow responsive if storage write fails temporarily.
+  }
+}
+
+async function queuePendingDelete(sessionId: string): Promise<void> {
+  const pending = await loadPendingDeletes();
+  if (!pending.includes(sessionId)) {
+    await savePendingDeletes([...pending, sessionId]);
+  }
+}
+
+/** Retries queued deletes before the pull: once they succeed, nothing can resurrect. */
+async function flushPendingDeletes(client: SupabaseClientLike): Promise<void> {
+  const pending = await loadPendingDeletes();
+  if (pending.length === 0) return;
+  const remaining: string[] = [];
+  for (const id of pending) {
+    if (!(await remoteDelete(id, client))) remaining.push(id);
+  }
+  await savePendingDeletes(remaining);
 }
 
 async function remoteToSession(
@@ -193,6 +250,7 @@ export async function syncWorkoutsOnLaunch(): Promise<void> {
   const user = await signedInUser(client);
   if (!user) return;
 
+  await flushPendingDeletes(client);
   const local = await loadWorkoutSessions();
   for (const session of local) {
     if (!session.syncedAt) await pushSession(session, client);

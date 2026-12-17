@@ -1,3 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import {
   deleteRemoteSession,
   pullRemoteSessions,
@@ -50,8 +52,11 @@ type FakeRows = {
   workoutRows?: Array<Record<string, unknown>>;
   exerciseRows?: Array<Record<string, unknown>>;
   setRows?: Array<Record<string, unknown>>;
+  deleteFails?: boolean;
 };
-function makeSyncClient({ workoutRows = [], exerciseRows = [], setRows = [] }: FakeRows = {}) {
+function makeSyncClient(
+  { workoutRows = [], exerciseRows = [], setRows = [], deleteFails = false }: FakeRows = {}
+) {
   const calls: Record<string, unknown[]> = {
     workouts: [],
     workout_exercises: [],
@@ -75,7 +80,7 @@ function makeSyncClient({ workoutRows = [], exerciseRows = [], setRows = [] }: F
           delete: () => ({
             eq: async (column: string, value: string) => {
               calls.workouts.push({ delete: true, column, value });
-              return { error: null };
+              return { error: deleteFails ? new Error('offline') : null };
             },
           }),
           select: () => ({
@@ -89,6 +94,12 @@ function makeSyncClient({ workoutRows = [], exerciseRows = [], setRows = [] }: F
             calls.workout_exercises.push(values);
             return { error: null };
           },
+          delete: () => ({
+            eq: async (column: string, value: string) => {
+              calls.workout_exercises.push({ delete: true, column, value });
+              return { error: null };
+            },
+          }),
           // supabase filter builders are sync: eq() returns the order() builder
           select: () => ({
             eq: () => ({
@@ -119,14 +130,21 @@ describe('workoutSync', () => {
     (loadWorkoutSessions as jest.Mock).mockReset().mockResolvedValue([]);
     (saveWorkoutSession as jest.Mock).mockReset().mockResolvedValue([]);
     (markSessionSynced as jest.Mock).mockClear();
+    return AsyncStorage.clear(); // pending-delete queue must not leak between tests
   });
 
-  it('pushes a session to all three tables in order and marks it synced', async () => {
+  it('pushes a session to all three tables, clearing replaced children first', async () => {
     const { client, calls } = makeSyncClient();
     await expect(pushSession(SESSION, client as unknown as MobileSupabaseClient)).resolves.toBe(true);
     expect(calls.workouts).toHaveLength(1);
     expect(calls.workouts[0]).toMatchObject({ id: SESSION.id, user_id: USER.id, title: 'Push' });
-    expect(calls.workout_exercises[0]).toEqual([
+    // old children (e.g. an exercise removed in an edit) must not survive remotely
+    expect(calls.workout_exercises[0]).toEqual({
+      delete: true,
+      column: 'workout_id',
+      value: SESSION.id,
+    });
+    expect(calls.workout_exercises[1]).toEqual([
       expect.objectContaining({
         id: SESSION.exercises[0].id,
         workout_id: SESSION.id,
@@ -172,6 +190,39 @@ describe('workoutSync', () => {
     const { client, calls } = makeSyncClient();
     await expect(deleteRemoteSession('remote-id', client as unknown as MobileSupabaseClient)).resolves.toBe(true);
     expect(calls.workouts[0]).toEqual({ delete: true, column: 'id', value: 'remote-id' });
+  });
+
+  it('queues a failed remote delete and retries it on the next launch sync', async () => {
+    const failing = makeSyncClient({ deleteFails: true });
+    await expect(
+      deleteRemoteSession('gone-id', failing.client as unknown as MobileSupabaseClient)
+    ).resolves.toBe(false);
+    expect(failing.calls.workouts[0]).toEqual({ delete: true, column: 'id', value: 'gone-id' });
+
+    // queued: the next launch sync retries the delete before pulling
+    const ok = makeSyncClient();
+    (getSupabaseClient as jest.Mock).mockReturnValue(ok.client as unknown as MobileSupabaseClient);
+    await syncWorkoutsOnLaunch();
+    expect(ok.calls.workouts[0]).toEqual({ delete: true, column: 'id', value: 'gone-id' });
+
+    // once flushed, the queue is empty and the pull cannot resurrect the session
+    expect(await AsyncStorage.getItem('bettergym:sync_queue:v1')).toBe(JSON.stringify([]));
+  });
+
+  it('keeps a queued delete when the retry fails again', async () => {
+    const failing = makeSyncClient({ deleteFails: true });
+    await expect(
+      deleteRemoteSession('still-gone-id', failing.client as unknown as MobileSupabaseClient)
+    ).resolves.toBe(false);
+
+    const failingAgain = makeSyncClient({ deleteFails: true });
+    (getSupabaseClient as jest.Mock).mockReturnValue(
+      failingAgain.client as unknown as MobileSupabaseClient
+    );
+    await syncWorkoutsOnLaunch();
+    expect(await AsyncStorage.getItem('bettergym:sync_queue:v1')).toBe(
+      JSON.stringify(['still-gone-id'])
+    );
   });
 
   it('pulls a remote session that is newer or missing locally, converting kg/rpe/note', async () => {
