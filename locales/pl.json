@@ -1,0 +1,213 @@
+{
+  "tabs": {
+    "home": "Pulpit",
+    "workout": "Trening",
+    "library": "Biblioteka",
+    "progress": "Postępy",
+    "friends": "Znajomi",
+    "profile": "Profil",
+    "settings": "Ustawienia"
+  },
+  "home": {
+    "title": "BetterGym",
+    "friendsActivityTitle": "Aktywność znajomych",
+    "friendsActivityPlaceholder": "Treningi, polubienia i komentarze znajomych pojawią się po włączeniu funkcji społecznościowych.",
+    "recentSessionsTitle": "Ostatnia sesja treningowa",
+    "recentSessionsEmpty": "Brak zapisanych sesji. Twoje treningi będą zapisywane najpierw lokalnie na urządzeniu.",
+    "sessionExercisesCount": "{{count}} ćw.",
+    "quickStartTitle": "Tryb offline-first",
+    "quickStartHint": "Preferencje motywu i języka działają niezależnie od dostępu do internetu.",
+    "historyButton": "Historia"
+  },
+  "workout": {
+    "title": "Trening",
+    "subtitle": "Rejestrowanie sesji i partii ciała",
+    "settingsTitle": "Ustawienia treningu",
+    "startEmptyWorkout": "Rozpocznij pusty trening",
+    "plansTitle": "Plany treningowe",
+    "newPlan": "Nowy plan treningowy",
+    "discover": "Odkrywaj",
+    "noPlansHint": "Nie masz jeszcze żadnych planów treningowych.",
+    "placeholderDescription": "W tym miejscu powstanie kreator treningów z podglądem trenowanych partii mięśniowych, timerem przerw oraz własnymi jednostkami ciężaru.",
+    "bodyPartPreview": "Podgląd partii ciała: gotowy na Etap 2",
+    "restTimerPreview": "Powiadomienia o czasie przerwy: gotowe na Etap 3",
+    "customWeightsPreview": "Jednostki ciężaru (kg, lbs i własne): gotowe na Etap 2",
+    "sessionTitlePlaceholder": "Nazwa treningu (np. Push A)",
+    "defaultSessionTitle": "Trening siłowy",
+    "bodyPartsLabel": "Trenowane partie ciała",
+    "bodyParts": {
+      "chest": "Klatka",
+      "back": "Plecy",
+      "legs": "Nogi",
+      "shoulders": "Barki",
+      "arms": "Ramiona",
+      "core": "Brzuch"
+    },
+    "addExerciseSection": "Dodaj ćwiczenie",
+    "exerciseNamePlaceholder": "Nazwa ćwiczenia (np. Wyciskanie sztangi)",
+    "chooseFromLibrary": "Wybierz z biblioteki",
+    "libraryPickerTitle": "Biblioteka ćwiczeń",
+    "restSecondsLabel": "Przerwa (s)",
+    "addExerciseButton": "Dodaj ćwiczenie",
+    "weightPlaceholder": "Ciężar",
+    "repsPlaceholder": "Powt.",
+    "addSetButton": "Dodaj serię",
+    "volumeLabel": "Objętość sesji",
+    "saveSessionButton": "Zapisz sesję",
+    "savedBanner": "Sesja zapisana lokalnie na urządzeniu.",
+    "emptyExercisesHint": "Dodaj pierwsze ćwiczenie, aby zacząć rejestrować serie.",
+    "validation": {
+      "exerciseNameRequired": "Podaj nazwę ćwiczenia.",
+      "invalidRest": "Czas przerwy musi być liczbą >= 0.",
+      "invalidSet": "Podaj nieujemny ciężar oraz co najmniej 1 powtórzenie.",
+      "invalidRpe": "Podaj RPE od 1 do 10 co 0,5 albo zostaw puste.",
+      "noExercises": "Dodaj co najmniej jedno ćwiczenie przed zapisem sesji.",
+      "noCompletedSets": "Oznacz co najmniej jedną serię jako wykonaną."
+    },
+    "finishButton": "Zakończ",
+    "durationLabel": "Czas trwania",
+    "setsLabel": "Serie",
+    "setColumn": "SERIA",
+    "rpeColumn": "RPE",
+    "notePlaceholder": "Notatka do ćwiczenia",
+    "repsColumn": "POWT.",
+    "setDoneLabel": "Seria wykonana",
+    "settingsButton": "Ustawienia",
+    "discardButton": "Odrzuć trening",
+    "discardConfirmTitle": "Odrzucić trening?",
+    "discardConfirmBody": "Ćwiczenia i serie z tej sesji zostaną usunięte.",
+    "cancelButton": "Anuluj",
+    "restLabel": "Odpoczynek",
+    "restOff": "Wyłączony",
+    "restPickerTitle": "Przerwa po serii",
+    "timerTitle": "Przerwa",
+    "timerSkip": "Pomiń",
+    "timerMinus": "-15 s",
+    "timerPlus": "+15 s",
+    "notificationTitle": "Koniec przerwy",
+    "notificationBody": "Czas na kolejną serię.",
+    "notificationChannel": "Przerwy między seriami",
+    "collapseLabel": "Zwiń trening",
+    "restAllLabel": "Przerwa dla wszystkich ćwiczeń",
+    "moveUp": "W górę",
+    "moveDown": "W dół",
+    "removeExercise": "Usuń",
+    "removeExerciseTitle": "Usunąć ćwiczenie?",
+    "exerciseMenuLabel": "Menu ćwiczenia",
+    "activeBarLabel": "Trening w toku",
+    "librarySearchPlaceholder": "Szukaj w bibliotece…",
+    "finishTitle": "Zakończ trening",
+    "finishNameLabel": "Nazwa treningu",
+    "finishSave": "Zapisz trening",
+    "customExerciseButton": "Własne ćwiczenie — osobny formularz",
+    "customExerciseTitle": "Nowe własne ćwiczenie",
+    "bodyPartLabel": "Partia mięśniowa",
+    "filterMenuLabel": "Filtruj po partii ciała"
+  },
+  "exerciseLibrary": {
+    "title": "Biblioteka ćwiczeń",
+    "subtitle": "Pełny katalog ćwiczeń z opisem techniki i obrazami",
+    "filterAll": "Wszystkie",
+    "videoLabel": "Pokaz wideo",
+    "searchPlaceholder": "Szukaj ćwiczenia…"
+  },
+  "progress": {
+    "title": "Postępy",
+    "subtitle": "Historia, objętość i rekordy",
+    "placeholderDescription": "W tym miejscu zobaczysz wykresy postępów, objętość w wybranych jednostkach ciężaru oraz rekordy życiowe.",
+    "volumeCardTitle": "Objętość treningowa",
+    "recordsCardTitle": "Rekordy osobiste"
+  },
+  "friends": {
+    "title": "Znajomi",
+    "subtitle": "Treningi społeczności i interakcje",
+    "placeholderDescription": "W tym miejscu dodasz znajomych, zobaczysz ich udostępnione treningi oraz dodasz polubienia i komentarze.",
+    "offlineNotice": "Funkcje społecznościowe zsynchronizują się z Supabase w kolejnych etapach."
+  },
+  "profile": {
+    "title": "Profil",
+    "subtitle": "Twój treningowy profil",
+    "displayNameLabel": "Nazwa wyświetlana",
+    "namePlaceholder": "Twoja nazwa",
+    "statWorkouts": "Treningi",
+    "statVolume": "Objętość"
+  },
+  "settings": {
+    "title": "Ustawienia",
+    "appearanceSection": "Wygląd i stonowana kolorystyka",
+    "themeModeLabel": "Tryb motywu",
+    "themeModes": {
+      "system": "Systemowy",
+      "light": "Jasny",
+      "dark": "Ciemny"
+    },
+    "accentLabel": "Kolor akcentu",
+    "accents": {
+      "azure": "Lazur",
+      "sage": "Szałwia",
+      "slate": "Łupek",
+      "clay": "Glina",
+      "ochre": "Ochra",
+      "moss": "Mech"
+    },
+    "languageSection": "Język aplikacji",
+    "languageLabel": "Wybierz język",
+    "languages": {
+      "pl": "Polski",
+      "en": "English"
+    },
+    "backendSection": "Pamięć offline i Supabase",
+    "backendStatusLabel": "Konfiguracja Supabase",
+    "backendConfigured": "Skonfigurowano (gotowe do synchronizacji)",
+    "backendUnconfigured": "Tryb lokalny offline (brak kluczy Supabase)",
+    "storageModeLabel": "Zapis danych",
+    "storageModeValue": "Lokalny magazyn offline-first aktywny",
+    "authSection": "Konto (Supabase Auth)",
+    "authEmailLabel": "E-mail",
+    "authEmailPlaceholder": "jan@example.com",
+    "authPasswordLabel": "Hasło",
+    "authSignUpButton": "Utwórz konto",
+    "authSignInButton": "Zaloguj się",
+    "authSignOutButton": "Wyloguj się",
+    "authSignedInAs": "Zalogowano jako",
+    "authUnconfiguredHint": "Dodaj klucze Supabase w .env, aby korzystać z konta i synchronizacji.",
+    "authError": {
+      "invalidCredentials": "Błędny e-mail lub hasło.",
+      "emailTaken": "Konto z tym adresem e-mail już istnieje.",
+      "weakPassword": "Hasło musi mieć co najmniej 6 znaków.",
+      "generic": "Coś poszło nie tak. Spróbuj ponownie."
+    },
+    "unitsSection": "Jednostki ciężaru",
+    "defaultUnitLabel": "Domyślna jednostka wyświetlania",
+    "customUnitsLabel": "Własne jednostki referencyjne",
+    "customUnitNamePlaceholder": "Nazwa (np. Cegła)",
+    "customUnitMassPlaceholder": "Masa w kg (np. 2.5)",
+    "addCustomUnitButton": "Dodaj jednostkę",
+    "removeUnitButton": "Usuń",
+    "unitPresets": {
+      "banana": "Banan",
+      "car": "Samochód"
+    },
+    "unitValidation": {
+      "emptyName": "Podaj nazwę jednostki.",
+      "invalidMass": "Masa w kg musi być większa od 0."
+    }
+  },
+  "notFound": {
+    "title": "Nie znaleziono ekranu",
+    "message": "Ten ekran nie istnieje w aplikacji.",
+    "goHome": "Wróć na Pulpit"
+  },
+  "common": {
+    "stageBadge": "Fundamenty Etapu 1",
+    "offlineReady": "Offline-first"
+  },
+  "history": {
+    "title": "Historia",
+    "empty": "Brak zapisanych treningów.",
+    "rpe": "RPE",
+    "editButton": "Edytuj",
+    "deleteButton": "Usuń",
+    "deleteConfirmTitle": "Usunąć trening?"
+  }
+}

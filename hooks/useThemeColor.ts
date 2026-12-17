@@ -1,22 +1,16 @@
-/**
- * Learn more about light and dark modes:
- * https://docs.expo.dev/guides/color-schemes/
- */
-
-import { useColorScheme } from 'react-native';
-
-import { Colors } from '@/constants/Colors';
+import { getThemeColors, type ResolvedThemeColors } from '@/constants/Colors';
+import { useTheme } from '@/contexts/ThemeContext';
 
 export function useThemeColor(
   props: { light?: string; dark?: string },
-  colorName: keyof typeof Colors.light & keyof typeof Colors.dark
-) {
-  const theme = useColorScheme() ?? 'light';
-  const colorFromProps = props[theme];
+  colorName: keyof ResolvedThemeColors
+): string {
+  const { resolvedScheme, colors } = useTheme();
+  const colorFromProps = props[resolvedScheme];
 
   if (colorFromProps) {
     return colorFromProps;
-  } else {
-    return Colors[theme][colorName];
   }
+
+  return colors[colorName] ?? getThemeColors(resolvedScheme, 'azure')[colorName];
 }

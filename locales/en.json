@@ -1,0 +1,213 @@
+{
+  "tabs": {
+    "home": "Home",
+    "workout": "Workout",
+    "library": "Library",
+    "progress": "Progress",
+    "friends": "Friends",
+    "profile": "Profile",
+    "settings": "Settings"
+  },
+  "home": {
+    "title": "BetterGym",
+    "friendsActivityTitle": "Friends activity",
+    "friendsActivityPlaceholder": "Friends' workouts, likes, and comments will appear here once social features are enabled.",
+    "recentSessionsTitle": "Latest gym session",
+    "recentSessionsEmpty": "No saved sessions yet. Your workouts will be stored locally on your device first.",
+    "sessionExercisesCount": "{{count}} ex.",
+    "quickStartTitle": "Offline-first mode",
+    "quickStartHint": "Theme and language preferences work independently of internet connectivity.",
+    "historyButton": "History"
+  },
+  "workout": {
+    "title": "Workout",
+    "subtitle": "Session logging & muscle groups",
+    "settingsTitle": "Workout settings",
+    "startEmptyWorkout": "Start empty workout",
+    "plansTitle": "Workout plans",
+    "newPlan": "New workout plan",
+    "discover": "Discover",
+    "noPlansHint": "You have no workout plans yet.",
+    "placeholderDescription": "This tab will host the workout logger with targeted body part indicators, rest timers, and custom weight units.",
+    "bodyPartPreview": "Body part indicator: planned for Stage 2",
+    "restTimerPreview": "Rest timer alerts: planned for Stage 3",
+    "customWeightsPreview": "Weight units (kg, lbs & custom): planned for Stage 2",
+    "sessionTitlePlaceholder": "Workout name (e.g. Push A)",
+    "defaultSessionTitle": "Strength workout",
+    "bodyPartsLabel": "Targeted muscle groups",
+    "bodyParts": {
+      "chest": "Chest",
+      "back": "Back",
+      "legs": "Legs",
+      "shoulders": "Shoulders",
+      "arms": "Arms",
+      "core": "Core"
+    },
+    "addExerciseSection": "Add exercise",
+    "exerciseNamePlaceholder": "Exercise name (e.g. Bench Press)",
+    "chooseFromLibrary": "Choose from library",
+    "libraryPickerTitle": "Exercise library",
+    "restSecondsLabel": "Rest (s)",
+    "addExerciseButton": "Add exercise",
+    "weightPlaceholder": "Weight",
+    "repsPlaceholder": "Reps",
+    "addSetButton": "Add set",
+    "volumeLabel": "Session volume",
+    "saveSessionButton": "Save session",
+    "savedBanner": "Session saved locally on device.",
+    "emptyExercisesHint": "Add your first exercise to start logging sets.",
+    "validation": {
+      "exerciseNameRequired": "Enter an exercise name.",
+      "invalidRest": "Rest interval must be >= 0 seconds.",
+      "invalidSet": "Enter a non-negative weight and at least 1 rep.",
+      "invalidRpe": "Enter RPE from 1 to 10 in 0.5 steps, or leave it empty.",
+      "noExercises": "Add at least one exercise before saving the session.",
+      "noCompletedSets": "Mark at least one set as done."
+    },
+    "finishButton": "Finish",
+    "durationLabel": "Duration",
+    "setsLabel": "Sets",
+    "setColumn": "SET",
+    "rpeColumn": "RPE",
+    "notePlaceholder": "Exercise note",
+    "repsColumn": "REPS",
+    "setDoneLabel": "Set done",
+    "settingsButton": "Settings",
+    "discardButton": "Discard workout",
+    "discardConfirmTitle": "Discard workout?",
+    "discardConfirmBody": "The exercises and sets from this session will be removed.",
+    "cancelButton": "Cancel",
+    "restLabel": "Rest",
+    "restOff": "Off",
+    "restPickerTitle": "Rest after set",
+    "timerTitle": "Rest",
+    "timerSkip": "Skip",
+    "timerMinus": "-15 s",
+    "timerPlus": "+15 s",
+    "notificationTitle": "Rest is over",
+    "notificationBody": "Time for your next set.",
+    "notificationChannel": "Rest timers",
+    "collapseLabel": "Minimize workout",
+    "restAllLabel": "Rest for all exercises",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "removeExercise": "Remove",
+    "removeExerciseTitle": "Remove exercise?",
+    "exerciseMenuLabel": "Exercise menu",
+    "activeBarLabel": "Workout in progress",
+    "librarySearchPlaceholder": "Search library…",
+    "finishTitle": "Finish workout",
+    "finishNameLabel": "Workout name",
+    "finishSave": "Save workout",
+    "customExerciseButton": "Custom exercise — separate sheet",
+    "customExerciseTitle": "New custom exercise",
+    "bodyPartLabel": "Body part",
+    "filterMenuLabel": "Filter by body part"
+  },
+  "exerciseLibrary": {
+    "title": "Exercise library",
+    "subtitle": "Full exercise catalog with technique instructions and images",
+    "filterAll": "All",
+    "videoLabel": "Video demo",
+    "searchPlaceholder": "Search exercise…"
+  },
+  "progress": {
+    "title": "Progress",
+    "subtitle": "History, volume & personal records",
+    "placeholderDescription": "Track your training history, lifted volume in preferred units, and personal records here.",
+    "volumeCardTitle": "Training volume",
+    "recordsCardTitle": "Personal records"
+  },
+  "friends": {
+    "title": "Friends",
+    "subtitle": "Social workouts & interactions",
+    "placeholderDescription": "Add friends, browse shared workouts, and leave likes or comments in this section.",
+    "offlineNotice": "Social features will sync via Supabase in upcoming stages."
+  },
+  "profile": {
+    "title": "Profile",
+    "subtitle": "Your training profile",
+    "displayNameLabel": "Display name",
+    "namePlaceholder": "Your name",
+    "statWorkouts": "Workouts",
+    "statVolume": "Volume"
+  },
+  "settings": {
+    "title": "Settings",
+    "appearanceSection": "Appearance & muted palette",
+    "themeModeLabel": "Theme mode",
+    "themeModes": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "accentLabel": "Accent color",
+    "accents": {
+      "azure": "Azure",
+      "sage": "Sage",
+      "slate": "Slate",
+      "clay": "Clay",
+      "ochre": "Ochre",
+      "moss": "Moss"
+    },
+    "languageSection": "App language",
+    "languageLabel": "Select language",
+    "languages": {
+      "pl": "Polski",
+      "en": "English"
+    },
+    "backendSection": "Offline storage & Supabase",
+    "backendStatusLabel": "Supabase config",
+    "backendConfigured": "Configured (ready for sync)",
+    "backendUnconfigured": "Local offline mode (Supabase keys missing)",
+    "storageModeLabel": "Data persistence",
+    "storageModeValue": "Local offline-first storage active",
+    "authSection": "Account (Supabase Auth)",
+    "authEmailLabel": "E-mail",
+    "authEmailPlaceholder": "jane@example.com",
+    "authPasswordLabel": "Password",
+    "authSignUpButton": "Create account",
+    "authSignInButton": "Sign in",
+    "authSignOutButton": "Sign out",
+    "authSignedInAs": "Signed in as",
+    "authUnconfiguredHint": "Add the Supabase keys to .env to use accounts and sync.",
+    "authError": {
+      "invalidCredentials": "Wrong e-mail or password.",
+      "emailTaken": "An account with this e-mail already exists.",
+      "weakPassword": "The password must be at least 6 characters.",
+      "generic": "Something went wrong. Try again."
+    },
+    "unitsSection": "Weight units",
+    "defaultUnitLabel": "Default display unit",
+    "customUnitsLabel": "Custom reference units",
+    "customUnitNamePlaceholder": "Name (e.g. Brick)",
+    "customUnitMassPlaceholder": "Mass in kg (e.g. 2.5)",
+    "addCustomUnitButton": "Add unit",
+    "removeUnitButton": "Remove",
+    "unitPresets": {
+      "banana": "Banana",
+      "car": "Car"
+    },
+    "unitValidation": {
+      "emptyName": "Enter a unit name.",
+      "invalidMass": "Mass in kg must be greater than 0."
+    }
+  },
+  "notFound": {
+    "title": "Screen not found",
+    "message": "This screen does not exist.",
+    "goHome": "Go to Home"
+  },
+  "common": {
+    "stageBadge": "Stage 1 Foundation",
+    "offlineReady": "Offline-first"
+  },
+  "history": {
+    "title": "History",
+    "empty": "No saved workouts yet.",
+    "rpe": "RPE",
+    "editButton": "Edit",
+    "deleteButton": "Delete",
+    "deleteConfirmTitle": "Delete this workout?"
+  }
+}

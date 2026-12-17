@@ -1,0 +1,43 @@
+schema: spec-driven
+
+context: |
+  Write all OpenSpec artifacts (proposal, specs, design, tasks) in Polish, keeping technical identifiers and OpenSpec structural keywords intact.
+  Target platform is mobile-only (iOS and Android via Expo / React Native with Expo Router); web support is out of scope even though template web files exist.
+  UI must support Polish and English (i18n); replace existing hardcoded prototype strings with localized keys.
+
+  Architecture & data:
+  - Backend: Supabase (PostgreSQL, Auth, RLS, Realtime) for authentication, user profiles, friend relationships, workout feed, likes, comments, and push notification tokens.
+  - Offline-first: workout logging, rest timers, and progress tracking must persist locally and sync safely when connectivity returns.
+
+  Core domain constraints:
+  - Workouts record exercises, sets, reps, rest intervals, and targeted body parts / muscle groups; the UI must visually indicate which body part(s) are trained.
+  - Progress tracking persists and visualizes workout history, volume, and personal records per exercise and body part.
+  - Weight units: store canonical weights internally in kilograms (kg), supporting kg, lbs, and user-defined/fun reference units mapped by average mass in kg (e.g., 1 banana, 1 car), converting between lifted kg and equivalent unit counts.
+  - Notifications: local notifications (sound, haptics, background-safe scheduling) for active workout prompts and rest timer completion, plus remote push notifications for social activity (friend requests, likes, comments).
+  - Social: friend connections, viewing own and friends' shared workouts, likes, and comments with explicit visibility/privacy rules.
+  - Visual design: Hevy-like dark palette (near-black cool background, one vivid blue default accent `azure`) and a coherent light palette, with user-selectable accent presets from a curated palette maintaining accessible contrast (WCAG).
+
+rules:
+  proposal:
+    - Określ zakres zmian dla iOS i Android (z wyłączeniem Web, chyba że zmiana wyraźnie stanowi inaczej).
+    - Dla funkcji społecznościowych lub synchronizowanych określ zasady widoczności/prywatności oraz zachowanie offline-first.
+  specs:
+    - Zachowaj angielskie nagłówki i słowa kluczowe OpenSpec wymagane przez walidator (`## ADDED/MODIFIED/REMOVED Requirements`, `### Requirement:`, `#### Scenario:`, `**WHEN**`, `**THEN**`, `SHALL`/`MUST`), a treść opisów i scenariuszy pisz po polsku.
+    - Każda funkcja zapisu, przeliczania lub wyświetlania ciężaru musi odnosić się do kanonicznych kilogramów (`kg`) oraz obsługiwać własne jednostki referencyjne (średnia masa w kg -> przelicznik ilości/objętości).
+    - Dla powiadomień o treningu i czasie przerwy uwzględnij działanie w tle oraz uprawnienia systemowe iOS/Android.
+  design:
+    - Opisz lokalny model danych (offline-first) oraz schemat i reguły bezpieczeństwa (RLS) po stronie Supabase.
+    - Wskaż wpływ na routing Expo Router (`app/`), tokeny motywów w `constants/Colors.ts` oraz warstwę i18n (PL/EN).
+    - Uwzględnij kontrast i spójność palety (domyślny akcent `azure`, presety stonowane opcjonalne) dla trybu jasnego/ciemnego oraz predefiniowanych akcentów kolorystycznych.
+  tasks:
+    - Dziel zadania na małe, weryfikowalne kroki testowalne przez `jest` / `jest-expo` oraz weryfikowalne na iOS/Android.
+    - Oddzielaj czystą logikę domenową (konwersja jednostek, statystyki postępów, kolejka synchronizacji) od warstwy UI.
+
+operations:
+  apply:
+    guidance:
+      - Po zmianach w logice lub komponentach uruchamiaj testy (`npx jest`) i linter (`npm run lint`).
+      - Nie używaj kolorów spoza tokenów motywu (`constants/Colors.ts`), zachowując kontrast WCAG; wszystkie teksty UI prowadź przez i18n (PL/EN).
+  archive:
+    guidance:
+      - Przed archiwizacją zweryfikuj poprawność specyfikacji poleceniem `openspec validate --all` i podsumuj zaktualizowane capabilities.
