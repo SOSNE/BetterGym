@@ -47,6 +47,7 @@ export async function pushSession(
     started_at: session.startedAt,
     completed_at: session.completedAt,
     updated_at: session.updatedAt,
+    ...(session.note ? { note: session.note } : {}),
   });
   if (workoutError) return false;
 
@@ -160,6 +161,7 @@ async function remoteToSession(
     started_at: string;
     completed_at: string | null;
     updated_at: string;
+    note?: string | null;
   }
 ): Promise<WorkoutSession | null> {
   const { data: exerciseRows } = await client
@@ -209,6 +211,7 @@ async function remoteToSession(
     startedAt: workout.started_at,
     completedAt: workout.completed_at,
     updatedAt: workout.updated_at,
+    ...(workout.note ? { note: workout.note } : {}),
   };
 }
 
@@ -227,7 +230,7 @@ export async function pullRemoteSessions(
   const localById = new Map(local.map((session) => [session.id, session]));
   const { data: rows, error } = await client
     .from('workouts')
-    .select('id, title, body_parts, visibility, started_at, completed_at, updated_at')
+    .select('id, title, body_parts, visibility, started_at, completed_at, updated_at, note')
     .eq('user_id', user.id);
   if (error || !rows) return 0;
 

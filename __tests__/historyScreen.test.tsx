@@ -141,6 +141,23 @@ describe('HistoryScreen', () => {
     await act(async () => tree.unmount());
   });
 
+  it('shows the session note when expanded and hides it when collapsed', async () => {
+    await saveWorkoutSession({ ...session('note-me', '2026-03-02T10:00:00Z', 'Note Me'), note: 'Best session' });
+    const tree = await render();
+
+    expect(text(tree)).not.toContain('Best session'); // hidden until expanded
+    await act(async () => {
+      tree.root.findAllByProps({ testID: 'history-toggle-note-me' })[0].props.onPress();
+    });
+    expect(text(tree)).toContain('Best session');
+
+    await act(async () => {
+      tree.root.findAllByProps({ testID: 'history-toggle-note-me' })[0].props.onPress();
+    });
+    expect(text(tree)).not.toContain('Best session');
+    await act(async () => tree.unmount());
+  });
+
   it('pull-to-refresh pulls remote sessions and rereads storage', async () => {
     await saveWorkoutSession(session('fresh', '2026-04-01T10:00:00Z', 'Fresh'));
     const tree = await render();

@@ -144,6 +144,11 @@ export default function HistoryScreen() {
                         </ThemedText>
                       </PressableScale>
                     </View>
+                    {session.note ? (
+                      <ThemedText style={[styles.muted, { color: colors.secondaryText }]}>
+                        {session.note}
+                      </ThemedText>
+                    ) : null}
                     {session.exercises.map((exercise) => (
                       <View key={exercise.id} style={styles.exercise}>
                         <ThemedText type="defaultSemiBold">{exercise.name}</ThemedText>

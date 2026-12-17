@@ -247,6 +247,7 @@ export default function WorkoutScreen() {
         }
         setStartedAtMs(Date.parse(session.startedAt));
         setSessionTitle(session.title);
+        setFinishNote(session.note ?? '');
         setExercises(session.exercises);
         setThumbs(nextThumbs);
         setSetDrafts(drafts);
@@ -339,6 +340,7 @@ export default function WorkoutScreen() {
     setErrorKey(null);
     setLogging(false);
     setEditSessionId(null);
+    setFinishNote('');
   };
 
   const handlePickLibraryExercise = (exercise: LibraryExercise) => {
@@ -555,6 +557,8 @@ export default function WorkoutScreen() {
       startedAt: new Date(startedAtMs).toISOString(),
       completedAt: now,
       updatedAt: now,
+      // Free-form description written in the finish sheet (Hevy-like).
+      ...(finishNote.trim() ? { note: finishNote.trim().slice(0, 500) } : {}),
     };
 
     setFinishVisible(false);
@@ -1145,6 +1149,22 @@ export default function WorkoutScreen() {
               autoFocus
               returnKeyType="done"
               onSubmitEditing={() => void confirmFinish()}
+              style={[
+                styles.input,
+                { color: colors.text, backgroundColor: colors.secondaryBackground, borderColor: colors.border },
+              ]}
+            />
+            <ThemedText style={[styles.label, { color: colors.secondaryText }]}>
+              {t('workout.finishNoteLabel')}
+            </ThemedText>
+            <TextInput
+              testID="finish-note-input"
+              value={finishNote}
+              onChangeText={setFinishNote}
+              placeholder={t('workout.finishNotePlaceholder')}
+              placeholderTextColor={colors.secondaryText}
+              maxLength={500}
+              multiline
               style={[
                 styles.input,
                 { color: colors.text, backgroundColor: colors.secondaryBackground, borderColor: colors.border },

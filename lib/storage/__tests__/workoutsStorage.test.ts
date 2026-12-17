@@ -75,6 +75,36 @@ describe('workoutsStorage and unitsStorage', () => {
     expect(loaded.exercises[0].note).toHaveLength(500);
   });
 
+  it('persists a session note on save and truncates it to 500 characters', async () => {
+    await saveWorkoutSession({
+      id: 'w-2',
+      title: 'Leg Day',
+      bodyParts: ['legs'],
+      exercises: [],
+      visibility: 'private',
+      startedAt: '2026-12-17T10:00:00.000Z',
+      completedAt: '2026-12-17T11:00:00.000Z',
+      updatedAt: '2026-12-17T11:00:00.000Z',
+      note: 'y'.repeat(600),
+    });
+    const [loaded] = await loadWorkoutSessions();
+    expect(loaded.note).toHaveLength(500);
+
+    await saveWorkoutSession({
+      id: 'w-2',
+      title: 'Leg Day',
+      bodyParts: ['legs'],
+      exercises: [],
+      visibility: 'private',
+      startedAt: '2026-12-17T10:00:00.000Z',
+      completedAt: '2026-12-17T11:00:00.000Z',
+      updatedAt: '2026-12-17T11:00:00.000Z',
+      note: '   ',
+    });
+    const [blank] = await loadWorkoutSessions();
+    expect(blank.note).toBeUndefined();
+  });
+
   it('persists custom weight units and falls back to kg on corrupted or removed unit', async () => {
     const afterAdd = await addCustomWeightUnit('Kettlebell', 16);
     expect(afterAdd.customUnits).toHaveLength(1);

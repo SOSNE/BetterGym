@@ -98,6 +98,8 @@
     "librarySearchPlaceholder": "Search library…",
     "finishTitle": "Finish workout",
     "finishNameLabel": "Workout name",
+    "finishNoteLabel": "Workout note",
+    "finishNotePlaceholder": "How did it go? (optional)",
     "finishSave": "Save workout",
     "customExerciseButton": "Custom exercise — separate sheet",
     "customExerciseTitle": "New custom exercise",

@@ -33,6 +33,7 @@ export type WorkoutRow = {
   started_at: string;
   completed_at: string | null;
   updated_at: string;
+  note: string | null;
 };
 
 export type WorkoutExerciseRow = {
@@ -108,6 +109,7 @@ export interface Database {
           started_at?: string;
           completed_at?: string | null;
           updated_at?: string;
+          note?: string | null;
         };
         Update: {
           title?: string;
@@ -115,6 +117,7 @@ export interface Database {
           visibility?: WorkoutVisibility;
           completed_at?: string | null;
           updated_at?: string;
+          note?: string | null;
         };
         Relationships: [];
       };

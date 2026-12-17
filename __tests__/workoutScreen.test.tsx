@@ -185,6 +185,23 @@ describe('WorkoutScreen', () => {
     expect(saved.title).toBe('Chest day');
   });
 
+  it('saves a workout note typed in the finish sheet and clears it for the next workout', async () => {
+    const exerciseId = await addManualExercise('Bench');
+    await press(root, `set-check-${await addSet(exerciseId, '60', '5')}`);
+
+    await press(root, 'finish-workout-button');
+    await type(root, 'finish-note-input', 'Great session');
+    await press(root, 'confirm-finish-button');
+    const [saved] = await loadWorkoutSessions();
+    expect(saved.note).toBe('Great session');
+
+    // next workout starts with an empty note field, not the previous one
+    await press(root, 'start-empty-workout-button');
+    await press(root, `set-check-${await addSet(await addManualExercise('Row'), '60', '5')}`);
+    await press(root, 'finish-workout-button');
+    expect(root.findAllByProps({ testID: 'finish-note-input' })[0].props.value).toBe('');
+  });
+
   it('adds a library exercise with rest off and shows it on the live silhouette', async () => {
     await press(root, 'open-add-exercise-button');
     await type(root, 'picker-search-input', 'barbell squat');

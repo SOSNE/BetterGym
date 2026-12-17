@@ -45,6 +45,7 @@ const SESSION: WorkoutSession = {
   startedAt: '2026-12-16T10:00:00.000Z',
   completedAt: '2026-12-16T10:45:00.000Z',
   updatedAt: '2026-12-16T10:45:00.000Z',
+  note: 'Felt strong',
 };
 
 /** Client fake recording writes per table and serving pull reads. */
@@ -137,7 +138,12 @@ describe('workoutSync', () => {
     const { client, calls } = makeSyncClient();
     await expect(pushSession(SESSION, client as unknown as MobileSupabaseClient)).resolves.toBe(true);
     expect(calls.workouts).toHaveLength(1);
-    expect(calls.workouts[0]).toMatchObject({ id: SESSION.id, user_id: USER.id, title: 'Push' });
+    expect(calls.workouts[0]).toMatchObject({
+      id: SESSION.id,
+      user_id: USER.id,
+      title: 'Push',
+      note: 'Felt strong',
+    });
     // old children (e.g. an exercise removed in an edit) must not survive remotely
     expect(calls.workout_exercises[0]).toEqual({
       delete: true,
@@ -236,6 +242,7 @@ describe('workoutSync', () => {
           started_at: '2026-12-16T10:00:00.000Z',
           completed_at: '2026-12-16T10:45:00.000Z',
           updated_at: '2026-12-16T11:45:00.000Z', // newer than local
+          note: 'Remote note',
         },
       ],
       exerciseRows: [
@@ -270,6 +277,7 @@ describe('workoutSync', () => {
       startedAt: '2026-12-16T10:00:00.000Z',
     });
     expect(saved.exercises[0].note).toBe('paused');
+    expect(saved.note).toBe('Remote note');
     expect(saved.exercises[0].sets[0].weightKg).toBe(100);
     expect(saved.exercises[0].sets[0].rpe).toBe(8.5);
   });
