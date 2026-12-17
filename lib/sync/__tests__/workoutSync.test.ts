@@ -1,5 +1,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+// Native File API is unavailable in jest; tests only need bytes().
+jest.mock('expo-file-system', () => ({
+  File: class {
+    uri: string;
+    constructor(uri: string) {
+      this.uri = uri;
+    }
+    async bytes() {
+      return new Uint8Array([1, 2, 3]);
+    }
+  },
+}));
+
 import {
   deleteRemoteSession,
   pullRemoteSessions,
@@ -46,6 +59,7 @@ const SESSION: WorkoutSession = {
   completedAt: '2026-12-16T10:45:00.000Z',
   updatedAt: '2026-12-16T10:45:00.000Z',
   note: 'Felt strong',
+  photoUrl: 'file:///cache/pick-123.jpg',
 };
 
 /** Client fake recording writes per table and serving pull reads. */
@@ -62,6 +76,8 @@ function makeSyncClient(
     workouts: [],
     workout_exercises: [],
     workout_sets: [],
+    photoUploads: [],
+    photoRemoves: [],
   };
   const client = {
     auth: {
@@ -70,6 +86,21 @@ function makeSyncClient(
           data: { user: USER },
         })
       ),
+    },
+    storage: {
+      from: () => ({
+        upload: async (path: string, bytes: Uint8Array, options: Record<string, unknown>) => {
+          calls.photoUploads.push({ path, bytesLength: bytes.length, options });
+          return { error: null };
+        },
+        remove: async (paths: string[]) => {
+          calls.photoRemoves.push(...paths);
+          return { error: null, data: [] };
+        },
+        getPublicUrl: (path: string) => ({
+          data: { publicUrl: `https://bettergym.supabase.co/storage/v1/object/public/workout-photos/${path}` },
+        }),
+      }),
     },
     from: jest.fn((table: string) => {
       if (table === 'workouts') {
@@ -143,6 +174,12 @@ describe('workoutSync', () => {
       user_id: USER.id,
       title: 'Push',
       note: 'Felt strong',
+      photo_path: `${USER.id}/${SESSION.id}.jpg`,
+    });
+    expect(calls.photoUploads[0]).toMatchObject({
+      path: `${USER.id}/${SESSION.id}.jpg`,
+      bytesLength: 3,
+      options: { contentType: 'image/jpeg', upsert: true },
     });
     // old children (e.g. an exercise removed in an edit) must not survive remotely
     expect(calls.workout_exercises[0]).toEqual({
@@ -183,6 +220,27 @@ describe('workoutSync', () => {
     expect(calls.workouts).toHaveLength(2);
     expect(calls.workouts[0]).toEqual(calls.workouts[1]);
     expect(calls.workout_sets[0]).toEqual(calls.workout_sets[1]);
+  });
+
+  it('pushes a session without a photo as null and removes the old Storage object', async () => {
+    const { client, calls } = makeSyncClient();
+    const noPhoto = { ...SESSION, photoUrl: undefined };
+    await expect(pushSession(noPhoto, client as unknown as MobileSupabaseClient)).resolves.toBe(true);
+    expect((calls.workouts[0] as { photo_path: string | null }).photo_path).toBeNull();
+    expect(calls.photoRemoves).toEqual([`${USER.id}/${SESSION.id}.jpg`]);
+    expect(calls.photoUploads).toHaveLength(0);
+  });
+
+  it('skips the upload when the photo is already a Storage URL (pulled session)', async () => {
+    const { client, calls } = makeSyncClient();
+    const remotePhoto = {
+      ...SESSION,
+      photoUrl: 'https://bettergym.supabase.co/storage/v1/object/public/workout-photos/u1/s1.jpg',
+    };
+    await expect(pushSession(remotePhoto, client as unknown as MobileSupabaseClient)).resolves.toBe(true);
+    expect(calls.photoUploads).toHaveLength(0);
+    expect(calls.photoRemoves).toHaveLength(0);
+    expect((calls.workouts[0] as { photo_path: string }).photo_path).toBe(`${USER.id}/${SESSION.id}.jpg`);
   });
 
   it('does not push when signed out', async () => {
@@ -243,6 +301,7 @@ describe('workoutSync', () => {
           completed_at: '2026-12-16T10:45:00.000Z',
           updated_at: '2026-12-16T11:45:00.000Z', // newer than local
           note: 'Remote note',
+          photo_path: 'u-9/s-9.jpg',
         },
       ],
       exerciseRows: [
@@ -280,6 +339,9 @@ describe('workoutSync', () => {
     expect(saved.note).toBe('Remote note');
     expect(saved.exercises[0].sets[0].weightKg).toBe(100);
     expect(saved.exercises[0].sets[0].rpe).toBe(8.5);
+    expect(saved.photoUrl).toBe(
+      'https://bettergym.supabase.co/storage/v1/object/public/workout-photos/u-9/s-9.jpg'
+    );
   });
 
   it('keeps the local copy when it is newer than remote (conflict)', async () => {

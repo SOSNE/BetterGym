@@ -75,8 +75,8 @@ describe('workoutsStorage and unitsStorage', () => {
     expect(loaded.exercises[0].note).toHaveLength(500);
   });
 
-  it('persists a session note on save and truncates it to 500 characters', async () => {
-    await saveWorkoutSession({
+  it('persists a session note and photoUrl on save, truncating and dropping blanks', async () => {
+    const base: WorkoutSession = {
       id: 'w-2',
       title: 'Leg Day',
       bodyParts: ['legs'],
@@ -85,24 +85,21 @@ describe('workoutsStorage and unitsStorage', () => {
       startedAt: '2026-12-17T10:00:00.000Z',
       completedAt: '2026-12-17T11:00:00.000Z',
       updatedAt: '2026-12-17T11:00:00.000Z',
+    };
+
+    await saveWorkoutSession({
+      ...base,
       note: 'y'.repeat(600),
+      photoUrl: `file:///photos/${'z'.repeat(600)}.jpg`,
     });
     const [loaded] = await loadWorkoutSessions();
     expect(loaded.note).toHaveLength(500);
+    expect(loaded.photoUrl).toHaveLength(500);
 
-    await saveWorkoutSession({
-      id: 'w-2',
-      title: 'Leg Day',
-      bodyParts: ['legs'],
-      exercises: [],
-      visibility: 'private',
-      startedAt: '2026-12-17T10:00:00.000Z',
-      completedAt: '2026-12-17T11:00:00.000Z',
-      updatedAt: '2026-12-17T11:00:00.000Z',
-      note: '   ',
-    });
+    await saveWorkoutSession({ ...base, note: '   ', photoUrl: '' });
     const [blank] = await loadWorkoutSessions();
     expect(blank.note).toBeUndefined();
+    expect(blank.photoUrl).toBeUndefined();
   });
 
   it('persists custom weight units and falls back to kg on corrupted or removed unit', async () => {

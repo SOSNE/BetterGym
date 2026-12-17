@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import { File, Paths } from 'expo-file-system';
+import * as ImagePicker from 'expo-image-picker';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Alert,
   FlatList,
   KeyboardAvoidingView,
   Modal,
@@ -23,6 +24,7 @@ import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RestTimerBar } from '@/components/RestTimerBar';
+import { ThemedAlert, type ThemedAlertButton } from '@/components/ThemedAlert';
 import { ThemedText } from '@/components/ThemedText';
 import { useActiveWorkout } from '@/contexts/ActiveWorkoutContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -175,6 +177,11 @@ export default function WorkoutScreen() {
   const [planExercises, setPlanExercises] = useState<WorkoutPlanExercise[]>([]);
   // Description written in the finish sheet (Hevy-like workout note).
   const [finishNote, setFinishNote] = useState('');
+  // Photo attached in the finish sheet: a `file://` URI copied to app storage.
+  const [finishPhoto, setFinishPhoto] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState(false);
+  // ThemedAlert sheet config (exercise menu, discard confirm, photo picker).
+  const [menu, setMenu] = useState<{ title: string; message?: string; buttons: ThemedAlertButton[] } | null>(null);
   // Hamburger drawer with the body-part filter for the library picker.
   const [filterMenuVisible, setFilterMenuVisible] = useState(false);
   // Separate sheet for adding a custom exercise (name + body part).
@@ -248,6 +255,7 @@ export default function WorkoutScreen() {
         setStartedAtMs(Date.parse(session.startedAt));
         setSessionTitle(session.title);
         setFinishNote(session.note ?? '');
+        setFinishPhoto(session.photoUrl ?? null);
         setExercises(session.exercises);
         setThumbs(nextThumbs);
         setSetDrafts(drafts);
@@ -341,6 +349,7 @@ export default function WorkoutScreen() {
     setLogging(false);
     setEditSessionId(null);
     setFinishNote('');
+    setFinishPhoto(null);
   };
 
   const handlePickLibraryExercise = (exercise: LibraryExercise) => {
@@ -422,23 +431,59 @@ export default function WorkoutScreen() {
     setExercises((prev) => prev.filter((e) => e.id !== exerciseId));
   };
 
-  const openExerciseMenu = (exercise: WorkoutExercise, index: number) => {
-    const confirmRemove = () =>
-      Alert.alert(t('workout.removeExerciseTitle'), exercise.name, [
-        { text: t('workout.cancelButton'), style: 'cancel' },
-        { text: t('workout.removeExercise'), style: 'destructive', onPress: () => removeExercise(exercise.id) },
-      ]);
-    Alert.alert(exercise.name, undefined, [
-      ...(index > 0
-        ? [{ text: t('workout.moveUp'), onPress: () => moveExercise(exercise.id, -1) }]
-        : []),
-      ...(index < exercises.length - 1
-        ? [{ text: t('workout.moveDown'), onPress: () => moveExercise(exercise.id, 1) }]
-        : []),
-      { text: t('workout.removeExercise'), style: 'destructive' as const, onPress: confirmRemove },
-      { text: t('workout.cancelButton'), style: 'cancel' as const },
-    ]);
+  const openExerciseMenu = (exercise: WorkoutExercise, index: number) =>
+    setMenu({
+      title: exercise.name,
+      buttons: [
+        ...(index > 0
+          ? [{ label: t('workout.moveUp'), onPress: () => moveExercise(exercise.id, -1) }]
+          : []),
+        ...(index < exercises.length - 1
+          ? [{ label: t('workout.moveDown'), onPress: () => moveExercise(exercise.id, 1) }]
+          : []),
+        {
+          label: t('workout.removeExercise'),
+          onPress: () => removeExercise(exercise.id),
+          style: 'destructive' as const,
+        },
+        { label: t('workout.cancelButton') },
+      ],
+    });
+
+  /** Picks the photo from the camera or the library, copying it into app storage. */
+  const pickPhoto = async (source: 'camera' | 'library') => {
+    setPhotoError(false);
+    const permission =
+      source === 'camera'
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      setPhotoError(true);
+      return;
+    }
+    const result =
+      source === 'camera'
+        ? await ImagePicker.launchCameraAsync({ allowsEditing: true, quality: 0.8 })
+        : await ImagePicker.launchImageLibraryAsync({ allowsEditing: true, quality: 0.8 });
+    if (result.canceled || !result.assets[0]) return;
+    // The picker works in the system-clearable cache; copy into the documents dir.
+    const destination = new File(Paths.document, `workout-photo-${makeId()}.jpg`);
+    await new File(result.assets[0].uri).copy(destination, { overwrite: true });
+    setFinishPhoto(destination.uri);
   };
+
+  const openPhotoMenu = () =>
+    setMenu({
+      title: finishPhoto ? t('workout.changePhoto') : t('workout.addPhoto'),
+      buttons: [
+        { label: t('workout.takePhoto'), onPress: () => void pickPhoto('camera') },
+        { label: t('workout.chooseFromGallery'), onPress: () => void pickPhoto('library') },
+        ...(finishPhoto
+          ? [{ label: t('workout.removePhoto'), onPress: () => setFinishPhoto(null), style: 'destructive' as const }]
+          : []),
+        { label: t('workout.cancelButton') },
+      ],
+    });
 
   const handleAddSet = (exerciseId: string) => {
     setSavedBanner(false);
@@ -559,6 +604,7 @@ export default function WorkoutScreen() {
       updatedAt: now,
       // Free-form description written in the finish sheet (Hevy-like).
       ...(finishNote.trim() ? { note: finishNote.trim().slice(0, 500) } : {}),
+      ...(finishPhoto ? { photoUrl: finishPhoto } : {}),
     };
 
     setFinishVisible(false);
@@ -569,12 +615,15 @@ export default function WorkoutScreen() {
     setSavedBanner(true);
   };
 
-  const handleDiscard = () => {
-    Alert.alert(t('workout.discardConfirmTitle'), t('workout.discardConfirmBody'), [
-      { text: t('workout.cancelButton'), style: 'cancel' },
-      { text: t('workout.discardButton'), style: 'destructive', onPress: resetWorkout },
-    ]);
-  };
+  const handleDiscard = () =>
+    setMenu({
+      title: t('workout.discardConfirmTitle'),
+      message: t('workout.discardConfirmBody'),
+      buttons: [
+        { label: t('workout.discardButton'), style: 'destructive', onPress: resetWorkout },
+        { label: t('workout.cancelButton') },
+      ],
+    });
 
   if (!logging) {
     const bigButton = [
@@ -1170,6 +1219,31 @@ export default function WorkoutScreen() {
                 { color: colors.text, backgroundColor: colors.secondaryBackground, borderColor: colors.border },
               ]}
             />
+            <PressableScale
+              testID="finish-photo-button"
+              accessibilityRole="button"
+              accessibilityLabel={finishPhoto ? t('workout.changePhoto') : t('workout.addPhoto')}
+              onPress={openPhotoMenu}
+              style={[styles.restButton, { backgroundColor: colors.secondaryBackground, borderColor: colors.border }]}>
+              {finishPhoto ? (
+                <Image
+                  testID="finish-photo-thumb"
+                  source={{ uri: finishPhoto }}
+                  contentFit="cover"
+                  style={styles.photoThumb}
+                />
+              ) : (
+                <Ionicons name="camera-outline" size={20} color={colors.text} />
+              )}
+              <ThemedText style={styles.buttonText}>
+                {finishPhoto ? t('workout.changePhoto') : t('workout.addPhoto')}
+              </ThemedText>
+            </PressableScale>
+            {photoError ? (
+              <ThemedText testID="finish-photo-error" style={[styles.errorText, { color: colors.danger }]}>
+                {t('workout.photoPermissionDenied')}
+              </ThemedText>
+            ) : null}
             <View style={styles.inlineRow}>
               <PressableScale
                 testID="cancel-finish-button"
@@ -1218,6 +1292,14 @@ export default function WorkoutScreen() {
           </ScrollView>
         </SafeAreaView>
       </Modal>
+
+      <ThemedAlert
+        visible={menu !== null}
+        title={menu?.title ?? ''}
+        message={menu?.message}
+        buttons={menu?.buttons ?? []}
+        onCancel={() => setMenu(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -1263,6 +1345,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingVertical: 8,
     paddingHorizontal: 14,
+  },
+  photoThumb: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
   },
   restButton: {
     flexDirection: 'row',

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { File } from 'expo-file-system';
 
 import { getSupabaseClient, type MobileSupabaseClient } from '@/lib/supabase';
 import { SYNC_QUEUE_STORAGE_KEY } from '@/lib/storage/preferencesStorage';
@@ -10,6 +11,14 @@ import {
 import type { WorkoutSession } from '@/types/workout';
 
 type SupabaseClientLike = MobileSupabaseClient;
+
+/** Public bucket (read for anyone with the URL); writes are owner-only via RLS. */
+const PHOTO_BUCKET = 'workout-photos';
+
+/** Photos are stored as JPEG under one deterministic path per session. */
+function photoPath(userId: string, sessionId: string): string {
+  return `${userId}/${sessionId}.jpg`;
+}
 
 /** Row shape of the `workout_sets` pull (weight_kg/rpe arrive as strings from pg). */
 type RemoteSetRow = {
@@ -38,6 +47,24 @@ export async function pushSession(
   const user = await signedInUser(client);
   if (!user) return false;
 
+  if (session.photoUrl?.startsWith('file:')) {
+    // Picker files live in the clearable cache; upload the bytes as JPEG.
+    const bytes = await new File(session.photoUrl).bytes();
+    const { error: uploadError } = await client.storage
+      .from(PHOTO_BUCKET)
+      .upload(photoPath(user.id, session.id), bytes, {
+        contentType: 'image/jpeg',
+        upsert: true,
+      });
+    if (uploadError) return false;
+  } else if (!session.photoUrl) {
+    // Photo removed in an edit: drop the old object so a pull cannot resurrect it.
+    await client.storage
+      .from(PHOTO_BUCKET)
+      .remove([photoPath(user.id, session.id)])
+      .catch(() => undefined);
+  }
+
   const { error: workoutError } = await client.from('workouts').upsert({
     id: session.id,
     user_id: user.id,
@@ -48,6 +75,7 @@ export async function pushSession(
     completed_at: session.completedAt,
     updated_at: session.updatedAt,
     ...(session.note ? { note: session.note } : {}),
+    photo_path: session.photoUrl ? photoPath(user.id, session.id) : null,
   });
   if (workoutError) return false;
 
@@ -162,6 +190,7 @@ async function remoteToSession(
     completed_at: string | null;
     updated_at: string;
     note?: string | null;
+    photo_path?: string | null;
   }
 ): Promise<WorkoutSession | null> {
   const { data: exerciseRows } = await client
@@ -212,6 +241,9 @@ async function remoteToSession(
     completedAt: workout.completed_at,
     updatedAt: workout.updated_at,
     ...(workout.note ? { note: workout.note } : {}),
+    ...(workout.photo_path
+      ? { photoUrl: client.storage.from(PHOTO_BUCKET).getPublicUrl(workout.photo_path).data.publicUrl }
+      : {}),
   };
 }
 
@@ -230,7 +262,7 @@ export async function pullRemoteSessions(
   const localById = new Map(local.map((session) => [session.id, session]));
   const { data: rows, error } = await client
     .from('workouts')
-    .select('id, title, body_parts, visibility, started_at, completed_at, updated_at, note')
+    .select('id, title, body_parts, visibility, started_at, completed_at, updated_at, note, photo_path')
     .eq('user_id', user.id);
   if (error || !rows) return 0;
 

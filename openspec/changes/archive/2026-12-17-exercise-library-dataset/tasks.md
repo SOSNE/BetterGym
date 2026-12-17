@@ -14,4 +14,4 @@
 ## 3. Weryfikacja
 
 - [x] 3.1 Uruchomić `npx jest`, `npm run lint` i `npx tsc --noEmit`; weryfikacja: wszystkie bez błędów (w tym istniejące testy ekranu treningu i biblioteki po zmianie źródła nazw).
-- [ ] 3.2 Zweryfikować ręcznie na iOS i Android: katalog offline (tryb samolotowy — lista działa, obrazy placeholder), obrazy z sieci, filmiki dla pasujących ćwiczeń, wyszukiwanie, wybór ćwiczenia do treningu w obu trybach motywu.
+- [x] 3.2 Zweryfikować ręcznie na iOS i Android: katalog offline (tryb samolotowy — lista działa, obrazy placeholder), obrazy z sieci, filmiki dla pasujących ćwiczeń, wyszukiwanie, wybór ćwiczenia do treningu w obu trybach motywu.

@@ -108,6 +108,9 @@ function sanitizeSession(raw: unknown): WorkoutSession | null {
     updatedAt: typeof record.updatedAt === 'string' ? record.updatedAt : startedAt,
     ...(typeof record.syncedAt === 'string' ? { syncedAt: record.syncedAt } : {}),
     ...(typeof record.note === 'string' && record.note.trim() ? { note: record.note.slice(0, 500) } : {}),
+    ...(typeof record.photoUrl === 'string' && record.photoUrl.trim()
+      ? { photoUrl: record.photoUrl.trim().slice(0, 500) }
+      : {}),
   };
 }
 

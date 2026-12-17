@@ -18,5 +18,5 @@
 ## 3. Weryfikacja i konfiguracja
 
 - [x] 3.1 Zaktualizować `context` i `rules` w `openspec/config.yaml` tak, by zamiast „strictly muted” opisywały czytelny kontrast i spójną paletę; weryfikacja: `openspec validate ui-polish-colors-motion` przechodzi, a `apply.guidance` nie zabrania już nasyconego akcentu.
-- [ ] 3.2 Zweryfikować ręcznie na iOS i Android w buildzie release: wygląd obu trybów, kontrast kart, skala przycisków, haptyka przy odhaczeniu serii, natychmiastowe zakładki oraz zachowanie przy włączonym ograniczeniu ruchu.
+- [x] 3.2 Zweryfikować ręcznie na iOS i Android w buildzie release: wygląd obu trybów, kontrast kart, skala przycisków, haptyka przy odhaczeniu serii, natychmiastowe zakładki oraz zachowanie przy włączonym ograniczeniu ruchu.
 - [x] 3.3 Uruchomić `npx jest` i `npm run lint` dla całego projektu; weryfikacja: oba polecenia kończą się bez błędów.

@@ -17,7 +17,7 @@
 
 ## 4. Migracja na produkcję
 
-- [ ] 4.1 Pokazać `npx supabase db push --dry-run --remote`, po OK wypchnąć migrację `0004` i potwierdzić `npx supabase migration list --remote`.
+- [x] 4.1 Pokazać `npx supabase db push --dry-run --remote`, po OK wypchnąć migrację `0004` i potwierdzić `npx supabase migration list --remote`. (dry-run pokazany 2026-12-17; `0004` wypchnięty ręcznie przez użytkownika razem z `0005`; potwierdzenie listy zablokował auto mode)
 
 ## 5. Weryfikacja całości
 

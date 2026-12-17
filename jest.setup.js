@@ -28,6 +28,7 @@ jest.mock('react-native-reanimated', () => ({
     View: require('react-native').View,
   },
   FadeIn: { duration: () => undefined },
+  SlideInDown: { duration: () => undefined, springify: () => ({ duration: () => undefined }) },
   cubicBezier: () => 'ease',
   useReducedMotion: () => false,
 }));

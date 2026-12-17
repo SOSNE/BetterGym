@@ -18,4 +18,4 @@
 ## 4. Weryfikacja
 
 - [x] 4.1 Uruchomić `npx jest`, `npm run lint` i `npx tsc --noEmit`; weryfikacja: wszystkie bez błędów.
-- [ ] 4.2 Zweryfikować ręcznie na iOS i Android: wygląd sylwetki i awatarów w obu trybach, menu, zegar, zwinięcie i powrót z paska oraz brak kolizji paska z dolnym paskiem zakładek i bezpiecznym obszarem.
+- [x] 4.2 Zweryfikować ręcznie na iOS i Android: wygląd sylwetki i awatarów w obu trybach, menu, zegar, zwinięcie i powrót z paska oraz brak kolizji paska z dolnym paskiem zakładek i bezpiecznym obszarem.

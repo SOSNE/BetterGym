@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, RefreshControl, Text } from 'react-native';
+import { RefreshControl, Text } from 'react-native';
 import { I18nextProvider } from 'react-i18next';
 import renderer, { act } from 'react-test-renderer';
 
@@ -174,8 +174,7 @@ describe('HistoryScreen', () => {
     await act(async () => tree.unmount());
   });
 
-  it('deletes a session locally and remotely after confirmation', async () => {
-    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  it('deletes a session locally and remotely after themed confirmation', async () => {
     await saveWorkoutSession(session('gone', '2026-03-01T10:00:00Z', 'Gone'));
     const tree = await render();
 
@@ -185,19 +184,49 @@ describe('HistoryScreen', () => {
     await act(async () => {
       tree.root.findAllByProps({ testID: 'history-delete-gone' })[0].props.onPress();
     });
-    const buttons = (alertSpy.mock.calls[0][2] ?? []) as Array<{
-      style?: string;
-      onPress?: () => void;
-    }>;
     await act(async () => {
-      buttons.find((b) => b.style === 'destructive')?.onPress?.();
+      tree.root.findAllByProps({ testID: 'themed-alert-button-0' })[0].props.onPress();
       await Promise.resolve();
     });
 
     expect(await loadWorkoutSessions()).toHaveLength(0);
     expect(deleteRemoteSession).toHaveBeenCalledWith('gone');
     expect(tree.root.findAllByProps({ testID: 'history-session-gone' })).toHaveLength(0);
-    alertSpy.mockRestore();
+    await act(async () => tree.unmount());
+  });
+
+  it('shows the photo as the first pager page and the breakdown after a swipe', async () => {
+    await saveWorkoutSession({
+      ...session('photo-me', '2026-03-05T10:00:00Z', 'Photo Me'),
+      photoUrl: 'https://bettergym.supabase.co/storage/v1/object/public/workout-photos/u1/s1.jpg',
+    });
+    const tree = await render();
+
+    // collapsed: no photo, no pager
+    expect(tree.root.findAllByProps({ testID: 'history-pager' })).toHaveLength(0);
+
+    await act(async () => {
+      tree.root.findAllByProps({ testID: 'history-toggle-photo-me' })[0].props.onPress();
+    });
+    expect(tree.root.findAllByProps({ testID: 'history-photo' }).length).toBeGreaterThan(0);
+    expect(tree.root.findAllByProps({ testID: 'history-dot-0' }).length).toBeGreaterThan(0);
+    expect(tree.root.findAllByProps({ testID: 'history-dot-1' }).length).toBeGreaterThan(0);
+    expect(text(tree)).toContain('Bench'); // breakdown rendered on the second page
+
+    // a swipe to the second page flips the active dot
+    const dotColor = (id: string) => {
+      const node = tree.root.findAllByProps({ testID: id })[0];
+      const flat = (Array.isArray(node.props.style) ? node.props.style : [node.props.style]).flat();
+      return flat.find((s: object) => s && 'backgroundColor' in s)?.backgroundColor;
+    };
+    const pager = () => tree.root.findAllByProps({ testID: 'history-pager' })[0];
+    await act(async () => {
+      pager().props.onLayout({ nativeEvent: { layout: { width: 320, height: 100 } } });
+    });
+    await act(async () => {
+      pager().props.onScroll({ nativeEvent: { contentOffset: { x: 320 } } });
+    });
+    expect(dotColor('history-dot-0')).not.toBe(dotColor('history-dot-1'));
     await act(async () => tree.unmount());
   });
 });

@@ -15,4 +15,4 @@
 ## 3. Weryfikacja
 
 - [x] 3.1 Uruchomić `npx jest`, `npm run lint` i `npx tsc --noEmit`; weryfikacja: wszystkie bez błędów.
-- [ ] 3.2 Zweryfikować ręcznie na iOS i Android: czytelność pięciu kolumn na wąskim ekranie w obu trybach, „Poprzednio” po zapisaniu treningu i dodaniu tego samego ćwiczenia w następnym, RPE, notatka i odtworzenie po restarcie aplikacji.
+- [x] 3.2 Zweryfikować ręcznie na iOS i Android: czytelność pięciu kolumn na wąskim ekranie w obu trybach, „Poprzednio” po zapisaniu treningu i dodaniu tego samego ćwiczenia w następnym, RPE, notatka i odtworzenie po restarcie aplikacji.

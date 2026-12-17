@@ -54,6 +54,8 @@ export interface WorkoutSession {
   syncedAt?: string;
   /** Free-form description written on finish. Local-only until the DB gets a column. */
   note?: string;
+  /** Photo attached on finish: local `file://` URI or the public Storage URL after a pull. */
+  photoUrl?: string;
 }
 
 /** A reusable workout template: exercises without logged sets. */

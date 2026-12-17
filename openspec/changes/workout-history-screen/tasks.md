@@ -9,4 +9,4 @@
 ## 2. Weryfikacja
 
 - [x] 2.1 Uruchomić `npx jest`, `npm run lint` i `npx tsc --noEmit`; weryfikacja: wszystkie bez błędów.
-- [ ] 2.2 Zweryfikować ręcznie na iOS i Android: wejście z Pulpitu, wsuwanie, rozwijanie, czytelność w obu trybach, powrót gestem.
+- [x] 2.2 Zweryfikować ręcznie na iOS i Android: wejście z Pulpitu, wsuwanie, rozwijanie, czytelność w obu trybach, powrót gestem.

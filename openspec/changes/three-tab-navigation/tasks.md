@@ -9,4 +9,4 @@
 ## 2. Weryfikacja
 
 - [x] 2.1 Uruchomić `npx jest`, `npm run lint` i `npx tsc --noEmit`; weryfikacja: wszystkie bez błędów.
-- [ ] 2.2 Zweryfikować ręcznie na iOS i Android: trzy zakładki, zanik przy przełączaniu, wsuwanie i gest powrotu dla Biblioteki z Treningu i Ustawień z Profilu, w obu trybach.
+- [x] 2.2 Zweryfikować ręcznie na iOS i Android: trzy zakładki, zanik przy przełączaniu, wsuwanie i gest powrotu dla Biblioteki z Treningu i Ustawień z Profilu, w obu trybach.

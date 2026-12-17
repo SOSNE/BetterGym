@@ -22,4 +22,4 @@
 ## 4. Weryfikacja
 
 - [x] 4.1 Uruchomić `npx jest`, `npm run lint` i `npx tsc --noEmit` bez błędów.
-- [ ] 4.2 Zweryfikować ręcznie na urządzeniu iOS i Android: układ jak na zrzucie referencyjnym, włączanie i wyłączanie przerwy, start timera po odznaczeniu, restart przy kolejnym odznaczeniu, zatrzymanie przy cofnięciu, pasek podczas przewijania w trybie jasnym/ciemnym, powiadomienie z dźwiękiem i wibracją przy zablokowanym ekranie oraz zachowanie po odmowie zgody.
+- [x] 4.2 Zweryfikować ręcznie na urządzeniu iOS i Android: układ jak na zrzucie referencyjnym, włączanie i wyłączanie przerwy, start timera po odznaczeniu, restart przy kolejnym odznaczeniu, zatrzymanie przy cofnięciu, pasek podczas przewijania w trybie jasnym/ciemnym, powiadomienie z dźwiękiem i wibracją przy zablokowanym ekranie oraz zachowanie po odmowie zgody.

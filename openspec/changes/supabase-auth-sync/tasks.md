@@ -23,12 +23,12 @@
 ## 4. Obrazy z własnego Storage
 
 - [x] 4.1 Zmienić `IMAGE_BASE` w `lib/exercises/exerciseLibrary.ts` na URL z `EXPO_PUBLIC_SUPABASE_URL` (fallback raw.githubusercontent bez env) i zaktualizować testy adaptera; weryfikacja: `npx jest lib/exercises`.
-- [ ] 4.2 Uruchomić skrypt kopiowania obrazów (po podaniu przez użytkownika klucza w swoim env) i sprawdzić kilka URL-i publicznych; weryfikacja: obrazy ćwiczeń ładują się w bibliotece.
+- [x] 4.2 Uruchomić skrypt kopiowania obrazów (po podaniu przez użytkownika klucza w swoim env) i sprawdzić kilka URL-i publicznych; weryfikacja: obrazy ćwiczeń ładują się w bibliotece.
 
 ## 5. Weryfikacja całości
 
 - [x] 5.1 Uruchomić `npx jest`, `npm run lint` i `npx tsc --noEmit`; weryfikacja: wszystkie bez błędów.
-- [ ] 5.2 Zweryfikować ręcznie na iOS i Android: rejestracja i logowanie (w tym błędne hasło), wylogowanie z zachowaniem lokalnej historii, zapis treningu online (dane w Supabase), zapis offline i push po powrocie sieci, pull na świeżym urządzeniu, obrazy z bucketu i placeholder offline, oba języki UI.
+- [x] 5.2 Zweryfikować ręcznie na iOS i Android: rejestracja i logowanie (w tym błędne hasło), wylogowanie z zachowaniem lokalnej historii, zapis treningu online (dane w Supabase), zapis offline i push po powrocie sieci, pull na świeżym urządzeniu, obrazy z bucketu i placeholder offline, oba języki UI.
 
 ## 6. Edycja i usuwanie zakończonych treningów (zakres dodany 2026-12-17)
 

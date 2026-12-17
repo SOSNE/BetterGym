@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Text } from 'react-native';
+import { Text } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import * as Notifications from 'expo-notifications';
@@ -34,6 +34,28 @@ jest.mock('expo-router', () => ({
   },
 }));
 jest.mock('@/lib/sync/workoutSync', () => ({ pushSession: jest.fn(async () => false) }));
+jest.mock('expo-image-picker', () => ({
+  requestCameraPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  requestMediaLibraryPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  launchCameraAsync: jest.fn(),
+  launchImageLibraryAsync: jest.fn(async () => ({
+    canceled: false,
+    assets: [{ uri: 'file:///cache/pick-1.jpg' }],
+  })),
+}));
+// Native File API is unavailable in jest; copy() just hands the uri to the destination.
+jest.mock('expo-file-system', () => ({
+  File: class {
+    uri: string;
+    constructor(...parts: string[]) {
+      this.uri = parts.join('/');
+    }
+    async copy(destination: { uri: string }) {
+      destination.uri = this.uri;
+    }
+  },
+  Paths: { document: 'file:///docs' },
+}));
 jest.mock('expo-localization', () => ({
   getLocales: jest.fn(() => [{ languageCode: 'pl' }]),
 }));
@@ -388,31 +410,22 @@ describe('WorkoutScreen', () => {
     expect(cardText).toContain('My Curl');
   });
 
-  it('reorders and removes exercises from the exercise menu', async () => {
-    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  it('reorders and removes exercises from the themed exercise menu', async () => {
     await addManualExercise('Alpha');
     await addManualExercise('Beta');
     const order = () => idsWithPrefix(root, 'exercise-card-');
     const [first, second] = order();
 
+    // Last item cannot move down: [W górę, Usuń, Anuluj]
     await press(root, `exercise-menu-${second}`);
-    const labels = (alertSpy.mock.calls[0][2] ?? []).map((b) => b.text);
-    expect(labels).toEqual(['W górę', 'Usuń', 'Anuluj']); // last item cannot move down
-    await act(async () => {
-      (alertSpy.mock.calls[0][2] ?? [])[0].onPress?.();
-    });
+    expect(has(root, 'themed-alert-button-0')).toBe(true);
+    await press(root, 'themed-alert-button-0'); // W górę
     expect(order()).toEqual([second, first]);
 
+    // First item cannot move up: [W dół, Usuń, Anuluj]
     await press(root, `exercise-menu-${second}`);
-    const menu = alertSpy.mock.calls[1][2] ?? [];
-    await act(async () => {
-      menu.find((b) => b.text === 'Usuń')?.onPress?.();
-    });
-    await act(async () => {
-      (alertSpy.mock.calls[2][2] ?? []).find((b) => b.style === 'destructive')?.onPress?.();
-    });
+    await press(root, 'themed-alert-button-1'); // Usuń (destructive)
     expect(order()).toEqual([first]);
-    alertSpy.mockRestore();
   });
 
   it('sets rest for every exercise from the clock button and stops a running timer when off', async () => {
@@ -494,18 +507,28 @@ describe('WorkoutScreen', () => {
     expect(sessions[0].title).toBe('Day A v2');
   });
 
-  it('discards the workout after confirmation', async () => {
-    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  it('discards the workout after confirmation in the themed alert', async () => {
     await addManualExercise('Dips');
 
     await press(root, 'discard-workout-button');
-    const buttons = alertSpy.mock.calls[0][2] ?? [];
-    await act(async () => {
-      buttons.find((b) => b.style === 'destructive')?.onPress?.();
-    });
+    await press(root, 'themed-alert-button-0'); // Odrzuć (destructive)
 
     expect(has(root, 'start-empty-workout-button')).toBe(true);
     expect(await loadWorkoutSessions()).toHaveLength(0);
-    alertSpy.mockRestore();
+  });
+
+  it('attaches a photo in the finish sheet and saves it with the session', async () => {
+    const exerciseId = await addManualExercise('Bench');
+    await press(root, `set-check-${await addSet(exerciseId, '60', '5')}`);
+
+    await press(root, 'finish-workout-button');
+    expect(has(root, 'finish-photo-button')).toBe(true);
+    await press(root, 'finish-photo-button');
+    await press(root, 'themed-alert-button-1'); // Wybierz z galerii
+    expect(has(root, 'finish-photo-thumb')).toBe(true);
+
+    await press(root, 'confirm-finish-button');
+    const [saved] = await loadWorkoutSessions();
+    expect(saved.photoUrl).toBe('file:///cache/pick-1.jpg'); // copied to app storage
   });
 });

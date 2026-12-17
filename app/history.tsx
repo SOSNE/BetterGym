@@ -1,11 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/PressableScale';
+import { ThemedAlert, type ThemedAlertButton } from '@/components/ThemedAlert';
 import { ThemedText } from '@/components/ThemedText';
 import { useTheme } from '@/contexts/ThemeContext';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
@@ -20,6 +22,55 @@ import {
 } from '@/lib/units/weightUnits';
 import type { WeightUnitsState, WorkoutSession } from '@/types/workout';
 
+/**
+ * Instagram-like pager for an expanded session: the photo comes first,
+ * swiping right reveals the exercise breakdown. Sessions without a photo
+ * render the breakdown directly, with no pager and no empty pages.
+ */
+function SessionPager({ session, children }: { session: WorkoutSession; children: React.ReactNode }) {
+  const { colors } = useTheme();
+  const [page, setPage] = useState(0);
+  const [width, setWidth] = useState(0);
+
+  if (!session.photoUrl) return <>{children}</>;
+
+  return (
+    <View>
+      <ScrollView
+        testID="history-pager"
+        horizontal
+        snapToInterval={width}
+        snapToAlignment="start"
+        decelerationRate="fast"
+        showsHorizontalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+        onScroll={(event) =>
+          setPage(Math.round(event.nativeEvent.contentOffset.x / Math.max(1, width)))
+        }>
+        <View style={{ width }}>
+          <Image
+            testID="history-photo"
+            source={{ uri: session.photoUrl }}
+            contentFit="cover"
+            style={styles.photo}
+          />
+        </View>
+        <View style={[styles.page, { width }]}>{children}</View>
+      </ScrollView>
+      <View style={styles.dots}>
+        {[0, 1].map((index) => (
+          <View
+            key={index}
+            testID={`history-dot-${index}`}
+            style={[styles.dot, { backgroundColor: page === index ? colors.accent : colors.border }]}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
 export default function HistoryScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
@@ -31,6 +82,8 @@ export default function HistoryScreen() {
     selectedUnitId: 'kg',
     customUnits: [],
   });
+  // ThemedAlert sheet config (delete confirmation).
+  const [menu, setMenu] = useState<{ title: string; message?: string; buttons: ThemedAlertButton[] } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -68,21 +121,24 @@ export default function HistoryScreen() {
     router.navigate({ pathname: '/workout', params: { edit: session.id } });
   };
 
-  const handleDelete = (session: WorkoutSession) => {
-    Alert.alert(t('history.deleteConfirmTitle'), session.title, [
-      { text: t('workout.cancelButton'), style: 'cancel' },
-      {
-        text: t('history.deleteButton'),
-        style: 'destructive',
-        onPress: () => {
-          void deleteWorkoutSession(session.id);
-          void deleteRemoteSession(session.id); // so a later pull cannot resurrect it
-          setExpandedId((current) => (current === session.id ? null : current));
-          reload();
+  const handleDelete = (session: WorkoutSession) =>
+    setMenu({
+      title: t('history.deleteConfirmTitle'),
+      message: session.title,
+      buttons: [
+        {
+          label: t('history.deleteButton'),
+          style: 'destructive',
+          onPress: () => {
+            void deleteWorkoutSession(session.id);
+            void deleteRemoteSession(session.id); // so a later pull cannot resurrect it
+            setExpandedId((current) => (current === session.id ? null : current));
+            reload();
+          },
         },
-      },
-    ]);
-  };
+        { label: t('workout.cancelButton') },
+      ],
+    });
 
   return (
     <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: colors.background }]}>
@@ -144,6 +200,7 @@ export default function HistoryScreen() {
                         </ThemedText>
                       </PressableScale>
                     </View>
+                    <SessionPager session={session}>
                     {session.note ? (
                       <ThemedText style={[styles.muted, { color: colors.secondaryText }]}>
                         {session.note}
@@ -167,6 +224,7 @@ export default function HistoryScreen() {
                           ))}
                       </View>
                     ))}
+                    </SessionPager>
                   </>
                 ) : null}
               </View>
@@ -174,6 +232,13 @@ export default function HistoryScreen() {
           })
         )}
       </ScrollView>
+      <ThemedAlert
+        visible={menu !== null}
+        title={menu?.title ?? ''}
+        message={menu?.message}
+        buttons={menu?.buttons ?? []}
+        onCancel={() => setMenu(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -188,6 +253,10 @@ const styles = StyleSheet.create({
   exercise: { gap: 4 },
   setLine: { fontSize: 14 },
   actionRow: { flexDirection: 'row', gap: 8 },
+  photo: { height: 280, borderRadius: 10 },
+  page: { gap: 10 },
+  dots: { flexDirection: 'row', gap: 6, justifyContent: 'center', paddingTop: 8 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
   actionButton: { borderRadius: 10, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
   actionText: { fontSize: 14, fontWeight: '600' },
 });
