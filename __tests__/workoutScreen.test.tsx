@@ -65,6 +65,7 @@ jest.mock('react-native-safe-area-context', () => {
   return {
     SafeAreaView: ({ children, style }: { children: React.ReactNode; style?: unknown }) =>
       ReactActual.createElement('View', { style }, children),
+    useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
   };
 });
 
@@ -530,5 +531,46 @@ describe('WorkoutScreen', () => {
     await press(root, 'confirm-finish-button');
     const [saved] = await loadWorkoutSessions();
     expect(saved.photoUrl).toBe('file:///cache/pick-1.jpg'); // copied to app storage
+  });
+
+  it('creates a workout plan, starts a session from it, and deletes it', async () => {
+    // beforeEach starts an empty workout; return to the idle screen to manage plans.
+    await press(root, 'discard-workout-button');
+    await press(root, 'themed-alert-button-0');
+
+    await press(root, 'new-plan-button');
+    await press(root, 'save-plan-button');
+    expect(has(root, 'plan-error-text')).toBe(true);
+
+    await type(root, 'plan-title-input', 'Push A');
+    await type(root, 'plan-group-input', 'PPL');
+    await press(root, 'plan-add-exercise-button');
+    const firstPickerExercise = root.findAll(
+      (n) => typeof n.props.testID === 'string' && n.props.testID.startsWith('picker-exercise-')
+    )[0];
+    expect(firstPickerExercise).toBeDefined();
+    await press(root, firstPickerExercise.props.testID as string);
+    await press(root, 'save-plan-button');
+
+    expect(has(root, 'plan-group-PPL')).toBe(true);
+    const card = root.findAll((n) => typeof n.props.testID === 'string' && n.props.testID.startsWith('plan-card-'))[0];
+    expect(card).toBeDefined();
+    const planId = (card.props.testID as string).replace('plan-card-', '');
+
+    await press(root, `start-plan-${planId}`);
+    expect(has(root, 'start-empty-workout-button')).toBe(false);
+    expect(idsWithPrefix(root, 'exercise-card-')).toHaveLength(1);
+
+    await press(root, 'discard-workout-button');
+    await press(root, 'themed-alert-button-0');
+
+    // Menu order for a grouped plan: Change group (0), Remove from group (1), Delete (2), Cancel (3).
+    await press(root, `plan-menu-${planId}`);
+    await press(root, 'themed-alert-button-1');
+    expect(has(root, 'plan-group-PPL')).toBe(false);
+
+    await press(root, `plan-menu-${planId}`);
+    await press(root, 'themed-alert-button-1');
+    expect(has(root, `plan-card-${planId}`)).toBe(false);
   });
 });

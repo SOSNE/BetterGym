@@ -21,7 +21,7 @@ import { BodySilhouette, type BodyCounts } from '@/components/BodySilhouette';
 import { PressableScale } from '@/components/PressableScale';
 import { SearchInput } from '@/components/SearchInput';
 import { Image } from 'expo-image';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RestTimerBar } from '@/components/RestTimerBar';
 import { ThemedAlert, type ThemedAlertButton } from '@/components/ThemedAlert';
@@ -88,15 +88,17 @@ function ModalHeader({
   onClose: () => void;
 }) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   return (
     <View style={styles.pickerHeader}>
       <ThemedText type="defaultSemiBold">{title}</ThemedText>
       <PressableScale
         testID={closeTestID}
         accessibilityRole="button"
+        accessibilityLabel={t('workout.closeButton')}
         onPress={onClose}
         style={[styles.pickerCloseButton, { backgroundColor: colors.secondaryBackground, borderColor: colors.border }]}>
-        <ThemedText style={[styles.pickerCloseText, { color: colors.text }]}>✕</ThemedText>
+        <Ionicons name="close" size={22} color={colors.text} />
       </PressableScale>
     </View>
   );
@@ -138,6 +140,7 @@ function SessionDuration({ startedAtMs, label }: { startedAtMs: number; label: s
 export default function WorkoutScreen() {
   const { colors } = useTheme();
   const { t, i18n } = useTranslation();
+  const insets = useSafeAreaInsets();
 
   const [sessionTitle, setSessionTitle] = useState('');
   const [finishVisible, setFinishVisible] = useState(false);
@@ -174,7 +177,12 @@ export default function WorkoutScreen() {
   // Plan builder sheet state.
   const [planVisible, setPlanVisible] = useState(false);
   const [planTitle, setPlanTitle] = useState('');
+  const [planGroup, setPlanGroup] = useState('');
   const [planExercises, setPlanExercises] = useState<WorkoutPlanExercise[]>([]);
+  const [planErrorKey, setPlanErrorKey] = useState<string | null>(null);
+  // Sheet for moving an existing saved plan into another group (or clearing it).
+  const [planToGroup, setPlanToGroup] = useState<WorkoutPlan | null>(null);
+  const [moveGroupText, setMoveGroupText] = useState('');
   // Description written in the finish sheet (Hevy-like workout note).
   const [finishNote, setFinishNote] = useState('');
   // Photo attached in the finish sheet: a `file://` URI copied to app storage.
@@ -352,7 +360,167 @@ export default function WorkoutScreen() {
     setFinishPhoto(null);
   };
 
+  const openNewPlan = () => {
+    setPlanTitle('');
+    setPlanGroup('');
+    setPlanExercises([]);
+    setPlanErrorKey(null);
+    setPlanVisible(true);
+  };
+
+  const existingPlanGroups = useMemo(
+    () =>
+      Array.from(
+        new Set(plans.map((p) => p.group?.trim()).filter((g): g is string => Boolean(g)))
+      ).sort((a, b) => a.localeCompare(b)),
+    [plans]
+  );
+
+  const groupedPlans = useMemo(() => {
+    const sections = new Map<string, WorkoutPlan[]>();
+    for (const plan of plans) {
+      const key = plan.group?.trim() ?? '';
+      const list = sections.get(key) ?? [];
+      list.push(plan);
+      sections.set(key, list);
+    }
+    const named = existingPlanGroups
+      .filter((name) => sections.has(name))
+      .map((name) => ({ key: name, name, items: sections.get(name)! }));
+    const ungrouped = sections.get('');
+    if (ungrouped && ungrouped.length > 0) {
+      named.push({ key: '__ungrouped__', name: '', items: ungrouped });
+    }
+    return named;
+  }, [plans, existingPlanGroups]);
+
+  const handleSavePlanGroup = async (nextGroupRaw: string) => {
+    if (!planToGroup) return;
+    const trimmed = nextGroupRaw.trim().slice(0, 40);
+    const updated: WorkoutPlan = {
+      ...planToGroup,
+      ...(trimmed ? { group: trimmed } : {}),
+    };
+    if (!trimmed) {
+      delete updated.group;
+    }
+    const next = await savePlan(updated);
+    setPlans(next);
+    setPlanToGroup(null);
+  };
+
+  const openPicker = (mode: 'workout' | 'plan') => {
+    setPickerMode(mode);
+    if (mode === 'plan') setPlanVisible(false);
+    setPickerVisible(true);
+  };
+
+  const closePicker = () => {
+    setPickerVisible(false);
+    if (pickerMode === 'plan') setPlanVisible(true);
+  };
+
+  const handleSavePlan = async () => {
+    const trimmed = planTitle.trim();
+    if (!trimmed) {
+      setPlanErrorKey('workout.planTitleRequired');
+      return;
+    }
+    if (planExercises.length === 0) {
+      setPlanErrorKey('workout.planEmptyExercisesHint');
+      return;
+    }
+    const group = planGroup.trim().slice(0, 40);
+    const plan: WorkoutPlan = {
+      id: makeId(),
+      title: trimmed,
+      ...(group ? { group } : {}),
+      exercises: planExercises,
+      createdAt: new Date().toISOString(),
+    };
+    const next = await savePlan(plan);
+    setPlans(next);
+    setPlanVisible(false);
+    setPlanErrorKey(null);
+  };
+
+  const startFromPlan = (plan: WorkoutPlan) => {
+    const nextThumbs: Record<string, string> = {};
+    const nextExercises: WorkoutExercise[] = plan.exercises.map((item) => {
+      const id = makeId();
+      const library = LIBRARY_EXERCISES.find(
+        (e) => e.name === item.name || displayName(e, i18n.language) === item.name
+      );
+      if (library?.imageUrls[0]) nextThumbs[id] = library.imageUrls[0];
+      return {
+        id,
+        name: item.name,
+        bodyPart: item.bodyPart,
+        restSeconds: item.restSeconds,
+        ...(item.note ? { note: item.note } : {}),
+        sets: [],
+      };
+    });
+    setSessionTitle(plan.title);
+    setExercises(nextExercises);
+    setThumbs(nextThumbs);
+    setSetDrafts({});
+    setErrorKey(null);
+    setStartedAtMs(clockNow());
+    setLogging(true);
+  };
+
+  const openPlanMenu = (plan: WorkoutPlan) =>
+    setMenu({
+      title: plan.title,
+      buttons: [
+        {
+          label: t('workout.changePlanGroup'),
+          onPress: () => {
+            setMoveGroupText(plan.group ?? '');
+            setPlanToGroup(plan);
+          },
+        },
+        ...(plan.group
+          ? [
+              {
+                label: t('workout.removePlanGroup'),
+                onPress: () => {
+                  const updated = { ...plan };
+                  delete updated.group;
+                  void savePlan(updated).then(setPlans);
+                },
+              },
+            ]
+          : []),
+        {
+          label: t('workout.deletePlanButton'),
+          style: 'destructive',
+          onPress: () => {
+            void deletePlan(plan.id).then(setPlans);
+          },
+        },
+        { label: t('workout.cancelButton') },
+      ],
+    });
+
   const handlePickLibraryExercise = (exercise: LibraryExercise) => {
+    const name = displayName(exercise, i18n.language);
+    if (pickerMode === 'plan') {
+      setPlanExercises((prev) => [
+        ...prev,
+        {
+          id: makeId(),
+          name,
+          bodyPart: exercise.bodyPart,
+          restSeconds: 0,
+        },
+      ]);
+      setPlanErrorKey(null);
+      setPickerVisible(false);
+      setPlanVisible(true);
+      return;
+    }
     setSavedBanner(false);
     const id = makeId();
     // The library image assigned to this exercise becomes its thumbnail (manual entries keep the body figure).
@@ -364,7 +532,7 @@ export default function WorkoutScreen() {
         id,
         // The visible (localized) name is stored, like a manual entry.
         // shortcut: changing app language breaks "previous set" matching across old sessions
-        name: displayName(exercise, i18n.language),
+        name,
         bodyPart: exercise.bodyPart,
         restSeconds: 0,
         sets: [],
@@ -381,12 +549,30 @@ export default function WorkoutScreen() {
 
   // Custom exercises are filled in their own sheet; adding closes both modals.
   const handleAddCustomExercise = () => {
-    setSavedBanner(false);
     const trimmed = exerciseName.trim();
     if (!trimmed) {
       setErrorKey('workout.validation.exerciseNameRequired');
       return;
     }
+    if (pickerMode === 'plan') {
+      setPlanExercises((prev) => [
+        ...prev,
+        {
+          id: makeId(),
+          name: trimmed,
+          bodyPart: customBodyPart,
+          restSeconds: 0,
+        },
+      ]);
+      setPlanErrorKey(null);
+      setExerciseName('');
+      setCustomExerciseVisible(false);
+      setPickerVisible(false);
+      setPlanVisible(true);
+      setErrorKey(null);
+      return;
+    }
+    setSavedBanner(false);
     setExercises((prev) => [
       ...prev,
       {
@@ -661,7 +847,7 @@ export default function WorkoutScreen() {
             <PressableScale
               testID="new-plan-button"
               accessibilityRole="button"
-              onPress={startWorkout}
+              onPress={openNewPlan}
               style={[bigButton, styles.flexibleInput]}>
               <Ionicons name="clipboard-outline" size={22} color={colors.text} />
               <ThemedText style={styles.bigButtonText} numberOfLines={2}>
@@ -680,9 +866,433 @@ export default function WorkoutScreen() {
             </PressableScale>
           </View>
 
-          {/* shortcut: no saved-plan model yet, so no plan cards; add them when plans are stored */}
-          <ThemedText style={{ color: colors.secondaryText }}>{t('workout.noPlansHint')}</ThemedText>
+          {plans.length === 0 ? (
+            <ThemedText style={{ color: colors.secondaryText }}>{t('workout.noPlansHint')}</ThemedText>
+          ) : (
+            groupedPlans.map((section) => {
+              const showHeader = section.name.length > 0 || existingPlanGroups.length > 0;
+              return (
+                <View key={section.key} style={styles.planSection}>
+                  {showHeader ? (
+                    <View
+                      testID={section.name ? `plan-group-${section.name}` : 'plan-group-ungrouped'}
+                      style={styles.planGroupHeader}>
+                      <Ionicons
+                        name={section.name ? 'folder-outline' : 'albums-outline'}
+                        size={18}
+                        color={colors.secondaryText}
+                      />
+                      <ThemedText style={[styles.planGroupTitle, { color: colors.secondaryText }]}>
+                        {section.name || t('workout.ungroupedPlans')}
+                      </ThemedText>
+                    </View>
+                  ) : null}
+                  {section.items.map((plan) => (
+                    <View
+                      key={plan.id}
+                      testID={`plan-card-${plan.id}`}
+                      style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                      <View style={styles.exerciseHeader}>
+                        <View style={styles.exerciseName}>
+                          <ThemedText type="defaultSemiBold">{plan.title}</ThemedText>
+                          <ThemedText style={[styles.label, { color: colors.secondaryText }]}>
+                            {t('workout.planExercisesCount', { count: plan.exercises.length })}
+                          </ThemedText>
+                        </View>
+                        <PressableScale
+                          testID={`start-plan-${plan.id}`}
+                          accessibilityRole="button"
+                          onPress={() => startFromPlan(plan)}
+                          style={[styles.primaryButton, { backgroundColor: colors.accent, minHeight: 44 }]}>
+                          <ThemedText style={[styles.buttonText, { color: colors.onAccent }]}>
+                            {t('workout.startPlanButton')}
+                          </ThemedText>
+                        </PressableScale>
+                        <PressableScale
+                          testID={`plan-menu-${plan.id}`}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('workout.planMenuLabel')}
+                          onPress={() => openPlanMenu(plan)}
+                          style={styles.iconButton}>
+                          <Ionicons name="ellipsis-vertical" size={20} color={colors.text} />
+                        </PressableScale>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              );
+            })
+          )}
         </ScrollView>
+
+        <Modal
+          visible={planVisible}
+          animationType="slide"
+          onRequestClose={() => setPlanVisible(false)}>
+          <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+            <ModalHeader
+              title={t('workout.newPlan')}
+              closeTestID="close-plan-button"
+              onClose={() => setPlanVisible(false)}
+            />
+            <ScrollView contentContainerStyle={styles.pickerList} keyboardShouldPersistTaps="handled">
+              <TextInput
+                testID="plan-title-input"
+                value={planTitle}
+                onChangeText={setPlanTitle}
+                placeholder={t('workout.planTitlePlaceholder')}
+                placeholderTextColor={colors.secondaryText}
+                maxLength={60}
+                style={[
+                  styles.input,
+                  { color: colors.text, backgroundColor: colors.secondaryBackground, borderColor: colors.border },
+                ]}
+              />
+              <ThemedText style={[styles.label, { color: colors.secondaryText }]}>
+                {t('workout.planGroupLabel')}
+              </ThemedText>
+              <TextInput
+                testID="plan-group-input"
+                value={planGroup}
+                onChangeText={setPlanGroup}
+                placeholder={t('workout.planGroupPlaceholder')}
+                placeholderTextColor={colors.secondaryText}
+                maxLength={40}
+                style={[
+                  styles.input,
+                  { color: colors.text, backgroundColor: colors.secondaryBackground, borderColor: colors.border },
+                ]}
+              />
+              {existingPlanGroups.length > 0 ? (
+                <View style={styles.chipRow}>
+                  {existingPlanGroups.map((group) => {
+                    const selected = planGroup.trim() === group;
+                    return (
+                      <PressableScale
+                        key={group}
+                        testID={`plan-group-chip-${group}`}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        onPress={() => setPlanGroup(selected ? '' : group)}
+                        style={[
+                          styles.unitChip,
+                          {
+                            backgroundColor: selected ? colors.accent : colors.secondaryBackground,
+                            borderColor: selected ? colors.accent : colors.border,
+                          },
+                        ]}>
+                        <ThemedText style={[styles.unitChipText, { color: selected ? colors.onAccent : colors.text }]}>
+                          {group}
+                        </ThemedText>
+                      </PressableScale>
+                    );
+                  })}
+                </View>
+              ) : null}
+              {planExercises.map((exercise) => (
+                <View
+                  key={exercise.id}
+                  testID={`plan-exercise-${exercise.id}`}
+                  style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <View style={styles.exerciseHeader}>
+                    <View style={styles.exerciseName}>
+                      <ThemedText type="defaultSemiBold">{exercise.name}</ThemedText>
+                      <ThemedText style={[styles.label, { color: colors.secondaryText }]}>
+                        {t(`workout.bodyParts.${exercise.bodyPart}`)}
+                      </ThemedText>
+                    </View>
+                    <PressableScale
+                      testID={`plan-remove-exercise-${exercise.id}`}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('workout.removeExercise')}
+                      onPress={() =>
+                        setPlanExercises((prev) => prev.filter((item) => item.id !== exercise.id))
+                      }
+                      style={styles.iconButton}>
+                      <Ionicons name="trash-outline" size={20} color={colors.danger} />
+                    </PressableScale>
+                  </View>
+                </View>
+              ))}
+              <PressableScale
+                testID="plan-add-exercise-button"
+                accessibilityRole="button"
+                onPress={() => openPicker('plan')}
+                style={[styles.restButton, styles.centered, { backgroundColor: colors.secondaryBackground, borderColor: colors.border }]}>
+                <Ionicons name="add" size={20} color={colors.text} />
+                <ThemedText style={styles.buttonText}>{t('workout.addExerciseButton')}</ThemedText>
+              </PressableScale>
+              {planErrorKey ? (
+                <ThemedText testID="plan-error-text" style={[styles.errorText, { color: colors.danger }]}>
+                  {t(planErrorKey)}
+                </ThemedText>
+              ) : null}
+              <PressableScale
+                testID="save-plan-button"
+                accessibilityRole="button"
+                onPress={() => void handleSavePlan()}
+                style={[styles.saveButton, { backgroundColor: colors.accent }]}>
+                <ThemedText style={[styles.buttonText, { color: colors.onAccent }]}>
+                  {t('workout.savePlanButton')}
+                </ThemedText>
+              </PressableScale>
+            </ScrollView>
+          </SafeAreaView>
+        </Modal>
+
+        <Modal
+          visible={pickerVisible}
+          animationType="slide"
+          onRequestClose={closePicker}>
+          <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+            <ModalHeader
+              title={t('workout.addExerciseSection')}
+              closeTestID="close-library-picker-button"
+              onClose={closePicker}
+            />
+            <FlatList
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.pickerList}
+              data={searchLibraryExercises(pickerQuery, pickerFilter === 'all' ? undefined : pickerFilter)}
+              keyExtractor={(exercise) => exercise.id}
+              renderItem={({ item: exercise }) => (
+                <PressableScale
+                  testID={`picker-exercise-${exercise.id}`}
+                  accessibilityRole="button"
+                  onPress={() => handlePickLibraryExercise(exercise)}
+                  style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <ThemedText type="defaultSemiBold">{displayName(exercise, i18n.language)}</ThemedText>
+                  <ThemedText style={[styles.label, { color: colors.secondaryText }]}>
+                    {t(`workout.bodyParts.${exercise.bodyPart}`)} · {exercise.defaultRestSeconds}s
+                  </ThemedText>
+                </PressableScale>
+              )}
+              ListHeaderComponent={
+                <View style={styles.pickerListHeader}>
+                  <View style={styles.inlineRow}>
+                    <SearchInput
+                      testID="picker-search-input"
+                      value={pickerQuery}
+                      onChangeText={setPickerQuery}
+                      placeholder={t('workout.librarySearchPlaceholder')}
+                      compact
+                      style={styles.flexibleInput}
+                    />
+                    <PressableScale
+                      testID="picker-filter-menu"
+                      accessibilityRole="button"
+                      accessibilityLabel={t('workout.filterMenuLabel')}
+                      onPress={() => setFilterMenuVisible(true)}
+                      style={[styles.iconButton, styles.squareButton, { backgroundColor: colors.secondaryBackground, borderColor: colors.border }]}>
+                      <Ionicons name="menu" size={22} color={colors.text} />
+                    </PressableScale>
+                  </View>
+                  <PressableScale
+                    testID="open-custom-exercise-button"
+                    accessibilityRole="button"
+                    onPress={() => setCustomExerciseVisible(true)}
+                    style={[styles.customExerciseButton, { backgroundColor: colors.secondaryBackground, borderColor: colors.border }]}>
+                    <Ionicons name="add-circle-outline" size={16} color={colors.accent} />
+                    <ThemedText style={styles.customExerciseHint}>
+                      {t('workout.customExerciseButton')}
+                    </ThemedText>
+                  </PressableScale>
+                  <ThemedText type="defaultSemiBold">{t('workout.libraryPickerTitle')}</ThemedText>
+                </View>
+              }
+            />
+          </SafeAreaView>
+        </Modal>
+
+        <Modal
+          visible={filterMenuVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setFilterMenuVisible(false)}>
+          <Pressable
+            style={styles.filterOverlay}
+            onPress={() => setFilterMenuVisible(false)}>
+            <View
+              style={[styles.filterSheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              {(['all', ...BODY_PART_IDS] as const).map((id) => {
+                const selected = pickerFilter === id;
+                return (
+                  <PressableScale
+                    key={id}
+                    testID={`picker-filter-${id}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => {
+                      setPickerFilter(id);
+                      setFilterMenuVisible(false);
+                    }}
+                    style={[
+                      styles.filterRow,
+                      { backgroundColor: selected ? colors.accentMuted : 'transparent', borderColor: selected ? colors.accent : colors.border },
+                    ]}>
+                    <ThemedText style={[styles.filterRowText, { color: selected ? colors.accent : colors.text }]}>
+                      {id === 'all' ? t('exerciseLibrary.filterAll') : t(`workout.bodyParts.${id}`)}
+                    </ThemedText>
+                    {selected ? <Ionicons name="checkmark" size={20} color={colors.accent} /> : null}
+                  </PressableScale>
+                );
+              })}
+            </View>
+          </Pressable>
+        </Modal>
+
+        <Modal
+          visible={customExerciseVisible}
+          animationType="slide"
+          onRequestClose={() => setCustomExerciseVisible(false)}>
+          <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+            <ModalHeader
+              title={t('workout.customExerciseTitle')}
+              closeTestID="close-custom-exercise-button"
+              onClose={() => setCustomExerciseVisible(false)}
+            />
+            <ScrollView contentContainerStyle={styles.pickerList} keyboardShouldPersistTaps="handled">
+              <TextInput
+                testID="exercise-name-input"
+                value={exerciseName}
+                onChangeText={setExerciseName}
+                placeholder={t('workout.exerciseNamePlaceholder')}
+                placeholderTextColor={colors.secondaryText}
+                autoFocus
+                style={[styles.input, { color: colors.text, backgroundColor: colors.secondaryBackground, borderColor: colors.border }]}
+              />
+              <ThemedText style={[styles.label, { color: colors.secondaryText }]}>
+                {t('workout.bodyPartLabel')}
+              </ThemedText>
+              <View style={styles.chipRow}>
+                {BODY_PART_IDS.map((id) => {
+                  const selected = customBodyPart === id;
+                  return (
+                    <PressableScale
+                      key={id}
+                      testID={`custom-body-part-${id}`}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => setCustomBodyPart(id)}
+                      style={[
+                        styles.unitChip,
+                        {
+                          backgroundColor: selected ? colors.accent : colors.secondaryBackground,
+                          borderColor: selected ? colors.accent : colors.border,
+                        },
+                      ]}>
+                      <ThemedText
+                        style={[styles.unitChipText, { color: selected ? colors.onAccent : colors.text }]}>
+                        {t(`workout.bodyParts.${id}`)}
+                      </ThemedText>
+                    </PressableScale>
+                  );
+                })}
+              </View>
+              {errorKey ? (
+                <ThemedText testID="workout-modal-error-text" style={[styles.errorText, { color: colors.danger }]}>
+                  {t(errorKey)}
+                </ThemedText>
+              ) : null}
+              <PressableScale
+                testID="add-exercise-button"
+                accessibilityRole="button"
+                onPress={handleAddCustomExercise}
+                style={[styles.saveButton, { backgroundColor: colors.accent }]}>
+                <ThemedText style={[styles.buttonText, { color: colors.onAccent }]}>
+                  {t('workout.addExerciseButton')}
+                </ThemedText>
+              </PressableScale>
+            </ScrollView>
+          </SafeAreaView>
+        </Modal>
+
+        <Modal
+          visible={planToGroup !== null}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setPlanToGroup(null)}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            style={styles.finishOverlay}>
+            <View
+              style={[
+                styles.finishSheet,
+                {
+                  backgroundColor: colors.card,
+                  borderColor: colors.border,
+                  paddingBottom: Math.max(20, insets.bottom + 12),
+                },
+              ]}>
+              <ThemedText type="subtitle">{t('workout.changePlanGroup')}</ThemedText>
+              <TextInput
+                testID="move-plan-group-input"
+                value={moveGroupText}
+                onChangeText={setMoveGroupText}
+                placeholder={t('workout.planGroupPlaceholder')}
+                placeholderTextColor={colors.secondaryText}
+                maxLength={40}
+                autoFocus
+                style={[
+                  styles.input,
+                  { color: colors.text, backgroundColor: colors.secondaryBackground, borderColor: colors.border },
+                ]}
+              />
+              {existingPlanGroups.length > 0 ? (
+                <View style={styles.chipRow}>
+                  {existingPlanGroups.map((group) => {
+                    const selected = moveGroupText.trim() === group;
+                    return (
+                      <PressableScale
+                        key={group}
+                        testID={`move-plan-group-chip-${group}`}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        onPress={() => setMoveGroupText(group)}
+                        style={[
+                          styles.unitChip,
+                          {
+                            backgroundColor: selected ? colors.accent : colors.secondaryBackground,
+                            borderColor: selected ? colors.accent : colors.border,
+                          },
+                        ]}>
+                        <ThemedText style={[styles.unitChipText, { color: selected ? colors.onAccent : colors.text }]}>
+                          {group}
+                        </ThemedText>
+                      </PressableScale>
+                    );
+                  })}
+                </View>
+              ) : null}
+              <View style={styles.inlineRow}>
+                <PressableScale
+                  testID="cancel-plan-group-button"
+                  accessibilityRole="button"
+                  onPress={() => setPlanToGroup(null)}
+                  style={[styles.finishButton, { borderColor: colors.border }]}>
+                  <ThemedText style={styles.buttonText}>{t('workout.cancelButton')}</ThemedText>
+                </PressableScale>
+                <PressableScale
+                  testID="save-plan-group-button"
+                  accessibilityRole="button"
+                  onPress={() => void handleSavePlanGroup(moveGroupText)}
+                  style={[styles.finishButton, { backgroundColor: colors.accent, borderColor: colors.accent }]}>
+                  <ThemedText style={[styles.buttonText, { color: colors.onAccent }]}>
+                    {t('workout.savePlanButton')}
+                  </ThemedText>
+                </PressableScale>
+              </View>
+            </View>
+          </KeyboardAvoidingView>
+        </Modal>
+
+        <ThemedAlert
+          visible={menu !== null}
+          title={menu?.title ?? ''}
+          message={menu?.message}
+          buttons={menu?.buttons ?? []}
+          onCancel={() => setMenu(null)}
+        />
       </SafeAreaView>
     );
   }
@@ -907,7 +1517,7 @@ export default function WorkoutScreen() {
         <PressableScale
           testID="open-add-exercise-button"
           accessibilityRole="button"
-          onPress={() => setPickerVisible(true)}
+          onPress={() => openPicker('workout')}
           style={[styles.saveButton, styles.rowCenter, { backgroundColor: colors.accent }]}>
           <Ionicons name="add" size={22} color={colors.onAccent} />
           <ThemedText style={[styles.buttonText, { color: colors.onAccent }]}>
@@ -1005,12 +1615,12 @@ export default function WorkoutScreen() {
       <Modal
         visible={pickerVisible}
         animationType="slide"
-        onRequestClose={() => setPickerVisible(false)}>
+        onRequestClose={closePicker}>
         <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
           <ModalHeader
             title={t('workout.addExerciseSection')}
             closeTestID="close-library-picker-button"
-            onClose={() => setPickerVisible(false)}
+            onClose={closePicker}
           />
           <FlatList
             keyboardShouldPersistTaps="handled"
@@ -1183,7 +1793,15 @@ export default function WorkoutScreen() {
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.finishOverlay}>
-          <View style={[styles.finishSheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View
+            style={[
+              styles.finishSheet,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+                paddingBottom: Math.max(20, insets.bottom + 12),
+              },
+            ]}>
             <ThemedText type="subtitle">{t('workout.finishTitle')}</ThemedText>
             <ThemedText style={[styles.label, { color: colors.secondaryText }]}>
               {t('workout.finishNameLabel')}
@@ -1358,6 +1976,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     borderRadius: 10,
     borderWidth: 1,
+    minHeight: 44,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
@@ -1378,7 +1997,7 @@ const styles = StyleSheet.create({
   },
   setCheck: {
     width: 44,
-    height: 36,
+    height: 44,
     borderRadius: 10,
     borderWidth: 1,
     alignItems: 'center',
@@ -1466,8 +2085,10 @@ const styles = StyleSheet.create({
   unitChip: {
     borderRadius: 10,
     borderWidth: 1,
+    minHeight: 44,
     paddingHorizontal: 12,
     paddingVertical: 7,
+    justifyContent: 'center',
   },
   unitChipText: {
     fontSize: 13,
@@ -1521,14 +2142,10 @@ const styles = StyleSheet.create({
   pickerCloseButton: {
     borderRadius: 10,
     borderWidth: 1,
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  pickerCloseText: {
-    fontSize: 16,
-    fontWeight: '600',
   },
   silhouette: {
     alignSelf: 'center',
@@ -1611,8 +2228,9 @@ const styles = StyleSheet.create({
     gap: 6,
     borderRadius: 10,
     borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
   customExerciseHint: {
     fontSize: 12,
@@ -1636,8 +2254,24 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     borderRadius: 10,
     borderWidth: 1,
+    minHeight: 44,
     paddingHorizontal: 12,
     paddingVertical: 10,
+  },
+  planSection: {
+    gap: 10,
+  },
+  planGroupHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 4,
+  },
+  planGroupTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   filterRowText: {
     fontSize: 15,

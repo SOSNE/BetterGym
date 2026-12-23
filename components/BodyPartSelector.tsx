@@ -32,6 +32,7 @@ export function BodyPartSelector({
         const isSelected = selected.includes(id);
         const containerStyle = [
           styles.chip,
+          !readonly && onToggle ? styles.chipInteractive : null,
           {
             backgroundColor: isSelected ? colors.accent : colors.secondaryBackground,
             borderColor: isSelected ? colors.accent : colors.border,
@@ -94,6 +95,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 7,
+  },
+  chipInteractive: {
+    minHeight: 44,
   },
   dot: {
     width: 8,

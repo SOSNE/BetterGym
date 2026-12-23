@@ -62,11 +62,6 @@ export default function HomeScreen() {
         refreshControl={<RefreshControl {...refresh} />}>
         <View style={styles.headerRow}>
           <ThemedText type="title">{t('home.title')}</ThemedText>
-          <View style={[styles.badge, { backgroundColor: colors.accentMuted }]}>
-            <ThemedText style={[styles.badgeText, { color: colors.accent }]}>
-              {t('common.offlineReady')}
-            </ThemedText>
-          </View>
         </View>
 
         <View
@@ -90,6 +85,7 @@ export default function HomeScreen() {
             <PressableScale
               testID="open-history-button"
               accessibilityRole="button"
+              hitSlop={10}
               onPress={() => router.push('/history')}
               style={[styles.badge, { backgroundColor: colors.accentMuted }]}>
               <ThemedText style={[styles.badgeText, { color: colors.accent }]}>
@@ -137,16 +133,6 @@ export default function HomeScreen() {
           )}
         </View>
 
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: colors.card, borderColor: colors.border },
-          ]}>
-          <ThemedText type="defaultSemiBold">{t('home.quickStartTitle')}</ThemedText>
-          <ThemedText style={[styles.mutedBody, { color: colors.secondaryText }]}>
-            {t('home.quickStartHint')}
-          </ThemedText>
-        </View>
       </ScrollView>
     </SafeAreaView>
   );

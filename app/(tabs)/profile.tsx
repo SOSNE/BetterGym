@@ -6,15 +6,22 @@ import { RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-n
 import { PressableScale } from '@/components/PressableScale';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BodySilhouette } from '@/components/BodySilhouette';
 import { StagePlaceholderScreen } from '@/components/StagePlaceholderScreen';
 import { ThemedText } from '@/components/ThemedText';
+import { VolumeChart } from '@/components/VolumeChart';
 import { useTheme } from '@/contexts/ThemeContext';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import {
+  getBodyPartSetCounts,
+  getExerciseRecords,
+  getWeeklyVolumeKg,
+} from '@/lib/progress/progressStats';
 import { loadPreferences, savePreferences } from '@/lib/storage/preferencesStorage';
 import { loadWeightUnitsState } from '@/lib/storage/unitsStorage';
 import { loadWorkoutSessions } from '@/lib/storage/workoutsStorage';
 import { calculateSessionVolumeKg, findWeightUnit, formatWeightValue, fromKg } from '@/lib/units/weightUnits';
-import type { WeightUnitsState } from '@/types/workout';
+import { BODY_PART_IDS, type WeightUnitsState, type WorkoutSession } from '@/types/workout';
 
 type ProfileSection = 'progress' | 'friends';
 
@@ -35,6 +42,7 @@ export default function ProfileScreen() {
   const { t } = useTranslation();
 
   const [displayName, setDisplayName] = useState('');
+  const [sessions, setSessions] = useState<WorkoutSession[]>([]);
   const [sessionCount, setSessionCount] = useState(0);
   const [totalVolumeKg, setTotalVolumeKg] = useState(0);
   const [unitsState, setUnitsState] = useState<WeightUnitsState>({
@@ -57,10 +65,11 @@ export default function ProfileScreen() {
   // Stats recompute on every focus (so a just-finished workout shows up) and
   // on pull-to-refresh (so a remote sync lands without leaving the tab).
   const reread = useCallback(async () => {
-    const [sessions, units] = await Promise.all([loadWorkoutSessions(), loadWeightUnitsState()]);
-    setSessionCount(sessions.length);
+    const [loadedSessions, units] = await Promise.all([loadWorkoutSessions(), loadWeightUnitsState()]);
+    setSessions(loadedSessions);
+    setSessionCount(loadedSessions.length);
     setTotalVolumeKg(
-      sessions.reduce((total, session) => total + calculateSessionVolumeKg(session), 0)
+      loadedSessions.reduce((total, session) => total + calculateSessionVolumeKg(session), 0)
     );
     setUnitsState(units);
   }, []);
@@ -75,6 +84,13 @@ export default function ProfileScreen() {
     () => findWeightUnit(unitsState.selectedUnitId, unitsState.customUnits),
     [unitsState.selectedUnitId, unitsState.customUnits]
   );
+  const unitLabel = activeUnit.isPreset ? t(`settings.unitPresets.${activeUnit.id}`) : activeUnit.name;
+
+  const weeklyVolume = useMemo(() => getWeeklyVolumeKg(sessions, 8), [sessions]);
+  const bodyPartCounts = useMemo(() => getBodyPartSetCounts(sessions), [sessions]);
+  const exerciseRecords = useMemo(() => getExerciseRecords(sessions), [sessions]);
+  const hasProgressData = exerciseRecords.length > 0;
+  const formatUnit = (kg: number) => `${formatWeightValue(fromKg(kg, activeUnit))} ${unitLabel}`;
 
   const handleRename = async (name: string) => {
     setDisplayName(name);
@@ -182,16 +198,73 @@ export default function ProfileScreen() {
         </View>
 
         {section === 'progress' ? (
-          <StagePlaceholderScreen
-            title={t('progress.title')}
-            subtitle={t('progress.subtitle')}
-            description={t('progress.placeholderDescription')}
-            stageBadge={t('common.stageBadge')}
-            icon="stats-chart-outline"
-            highlights={[t('progress.volumeCardTitle'), t('progress.recordsCardTitle')]}
-          />
+          hasProgressData ? (
+            <View testID="progress-section" style={styles.progressStack}>
+              <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <ThemedText type="defaultSemiBold">{t('progress.volumeCardTitle')}</ThemedText>
+                <VolumeChart
+                  points={weeklyVolume}
+                  unitLabel={unitLabel}
+                  accessibilityLabel={t('progress.volumeChartLabel')}
+                />
+              </View>
+
+              <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <ThemedText type="defaultSemiBold">{t('progress.bodyPartsTitle')}</ThemedText>
+                <View style={styles.bodyPartsRow}>
+                  <BodySilhouette counts={bodyPartCounts} height={96} />
+                  <View style={styles.bodyPartList}>
+                    {BODY_PART_IDS.filter((id) => (bodyPartCounts[id] ?? 0) > 0).map((id) => (
+                      <View key={id} style={styles.bodyPartItem}>
+                        <ThemedText style={styles.bodyPartName}>
+                          {t(`workout.bodyParts.${id}`)}
+                        </ThemedText>
+                        <ThemedText style={[styles.statLabel, { color: colors.secondaryText }]}>
+                          {t('progress.setsCount', { count: bodyPartCounts[id] ?? 0 })}
+                        </ThemedText>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              </View>
+
+              <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <ThemedText type="defaultSemiBold">{t('progress.recordsCardTitle')}</ThemedText>
+                {exerciseRecords.map((record) => (
+                  <View
+                    key={record.key}
+                    testID={`progress-pr-${record.key}`}
+                    style={[
+                      styles.recordRow,
+                      { backgroundColor: colors.secondaryBackground, borderColor: colors.border },
+                    ]}>
+                    <ThemedText type="defaultSemiBold">{record.name}</ThemedText>
+                    <View style={styles.recordStats}>
+                      <ThemedText style={[styles.statLabel, { color: colors.accent }]}>
+                        {`${t('progress.maxWeightLabel')}: ${formatUnit(record.maxWeightKg)}`}
+                      </ThemedText>
+                      <ThemedText style={[styles.statLabel, { color: colors.secondaryText }]}>
+                        {`${t('progress.est1RmLabel')}: ${formatUnit(record.best1RmKg)}`}
+                      </ThemedText>
+                      <ThemedText style={[styles.statLabel, { color: colors.secondaryText }]}>
+                        {`${t('progress.bestSetLabel')}: ${formatUnit(record.maxSetVolumeKg)}`}
+                      </ThemedText>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : (
+            <View
+              testID="progress-empty"
+              style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <ThemedText type="defaultSemiBold">{t('progress.emptyTitle')}</ThemedText>
+              <ThemedText style={{ color: colors.secondaryText }}>{t('progress.emptyHint')}</ThemedText>
+            </View>
+          )
         ) : (
           <StagePlaceholderScreen
+            embedded
             title={t('friends.title')}
             subtitle={t('friends.subtitle')}
             description={t('friends.placeholderDescription')}
@@ -270,11 +343,45 @@ const styles = StyleSheet.create({
   sectionChip: {
     borderRadius: 10,
     borderWidth: 1,
+    minHeight: 44,
     paddingHorizontal: 14,
     paddingVertical: 8,
+    justifyContent: 'center',
   },
   sectionChipText: {
     fontSize: 13,
     fontWeight: '600',
+  },
+  progressStack: {
+    gap: 14,
+  },
+  bodyPartsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  bodyPartList: {
+    flex: 1,
+    gap: 6,
+  },
+  bodyPartItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  bodyPartName: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  recordRow: {
+    borderRadius: 10,
+    borderWidth: 1,
+    padding: 12,
+    gap: 6,
+  },
+  recordStats: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
   },
 });

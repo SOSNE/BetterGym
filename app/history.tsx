@@ -141,7 +141,7 @@ export default function HistoryScreen() {
     });
 
   return (
-    <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={['bottom']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl {...refresh} />}>
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   content: { padding: 20, gap: 12 },
   flex: { flex: 1 },
   card: { borderRadius: 14, borderWidth: 1, padding: 14, gap: 10 },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   muted: { fontSize: 13 },
   exercise: { gap: 4 },
   setLine: { fontSize: 14 },
@@ -257,6 +257,13 @@ const styles = StyleSheet.create({
   page: { gap: 10 },
   dots: { flexDirection: 'row', gap: 6, justifyContent: 'center', paddingTop: 8 },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  actionButton: { borderRadius: 10, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
+  actionButton: {
+    borderRadius: 10,
+    borderWidth: 1,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    justifyContent: 'center',
+  },
   actionText: { fontSize: 14, fontWeight: '600' },
 });

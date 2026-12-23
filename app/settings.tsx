@@ -122,7 +122,7 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView
-      edges={[]}
+      edges={['bottom']}
       style={[styles.safeArea, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <ThemedText type="title">{t('settings.title')}</ThemedText>
@@ -355,6 +355,7 @@ export default function SettingsScreen() {
               <PressableScale
                 testID={`remove-custom-unit-${unit.id}`}
                 accessibilityRole="button"
+                hitSlop={10}
                 onPress={() => {
                   void removeCustomWeightUnit(unit.id).then(setUnitsState);
                 }}>
@@ -529,6 +530,7 @@ const styles = StyleSheet.create({
     gap: 8,
     borderRadius: 10,
     borderWidth: 1,
+    minHeight: 44,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
@@ -561,8 +563,10 @@ const styles = StyleSheet.create({
   },
   addButton: {
     borderRadius: 10,
+    minHeight: 44,
     paddingVertical: 10,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   customUnitRow: {
     flexDirection: 'row',

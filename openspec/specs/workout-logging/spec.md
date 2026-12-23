@@ -45,16 +45,53 @@ System SHALL prezentować aktywny trening w układzie: u góry przycisk „Zako�
 - **WHEN** użytkownik użyje przycisku „Ustawienia”
 - **THEN** system otworzy okienko z nazwą treningu i wyborem jednostki ciężaru
 
-### Requirement: Wizualne wskazanie trenowanych partii mięśniowych
-System SHALL wyliczać trenowane partie ciała automatycznie z ćwiczeń dodanych do sesji (użytkownik nie wybiera ich ręcznie) i pokazywać je na wykresie radarowym aktualizowanym na bieżąco w zakładce Trening oraz wyróżniać w podglądzie sesji przy użyciu stonowanych tokenów aktywnego akcentu.
+### Requirement: Sylwetka trenowanych partii mięśniowych
+System SHALL wyliczać trenowane partie ciała automatycznie z ćwiczeń dodanych do sesji (użytkownik nie wybiera ich ręcznie) i pokazywać je na sylwetce ciała (widok z przodu i z tyłu) aktualizowanej na bieżąco w zakładce Trening oraz wyróżniać w podglądzie sesji przy użyciu tokenów aktywnego akcentu, przy czym intensywność podświetlenia SHALL rosnąć wraz z liczbą ćwiczeń danej partii.
 
-#### Scenario: Wykres radarowy aktualizuje się po dodaniu ćwiczenia
+#### Scenario: Sylwetka aktualizuje się po dodaniu ćwiczenia
 - **WHEN** użytkownik doda ćwiczenie z biblioteki (np. przysiad)
-- **THEN** oś odpowiadającej partii (nogi) na wykresie radarowym natychmiast się wydłuży, a osie pozostałych partii pozostaną bez zmian, kolorem aktywnego akcentu motywu w trybie jasnym lub ciemnym
+- **THEN** partia nóg na sylwetce zostanie podświetlona kolorem aktywnego akcentu, a pozostałe partie pozostaną bez zmian
+
+#### Scenario: Kolejne ćwiczenie tej samej partii
+- **WHEN** użytkownik doda drugie ćwiczenie na tę samą partię
+- **THEN** podświetlenie tej partii będzie intensywniejsze niż partii z jednym ćwiczeniem
 
 #### Scenario: Partia ćwiczenia dodanego ręcznie
 - **WHEN** użytkownik doda ćwiczenie ręcznie w okienku dodawania
 - **THEN** ćwiczenie otrzyma partię z aktywnego filtra okienka (klatka piersiowa, gdy aktywny jest filtr „Wszystkie”)
+
+### Requirement: Zarządzanie ćwiczeniami w aktywnym treningu
+System SHALL udostępniać przy każdym ćwiczeniu menu z akcjami przesunięcia w górę, w dół i usunięcia, przy czym usunięcie MUST wymagać potwierdzenia, a przesunięcie poza pierwszą lub ostatnią pozycję MUST być niedostępne.
+
+#### Scenario: Zmiana kolejności ćwiczeń
+- **WHEN** użytkownik wybierze w menu drugiego ćwiczenia akcję „W górę”
+- **THEN** system zamieni je miejscami z pierwszym, zachowując ich serie i notatki
+
+#### Scenario: Usunięcie ćwiczenia
+- **WHEN** użytkownik wybierze „Usuń” i potwierdzi
+- **THEN** system usunie ćwiczenie wraz z seriami, a jeśli zatrzymanie dotyczyło timera tego ćwiczenia, zatrzyma też timer
+
+#### Scenario: Anulowanie usunięcia
+- **WHEN** użytkownik wybierze „Usuń”, ale anuluje potwierdzenie
+- **THEN** system nie zmieni ćwiczenia
+
+### Requirement: Awatar ćwiczenia
+System SHALL pokazywać przy nazwie ćwiczenia awatar w postaci mini-sylwetki z podświetloną partią ciała tego ćwiczenia, także dla ćwiczeń dodanych ręcznie.
+
+#### Scenario: Awatar ćwiczenia z biblioteki i ręcznego
+- **WHEN** w treningu są ćwiczenie z biblioteki na nogi i ćwiczenie ręczne na klatkę
+- **THEN** każde z nich ma awatar z podświetloną odpowiednio partią nóg i klatki
+
+### Requirement: Przerwa dla całego treningu
+System SHALL umożliwiać ustawienie czasu przerwy (lub jej wyłączenie) dla wszystkich ćwiczeń aktywnego treningu jednym wyborem z ikony zegara przy przycisku „Zakończ”.
+
+#### Scenario: Ustawienie przerwy dla wszystkich ćwiczeń
+- **WHEN** użytkownik wybierze z ikony zegara czas 90 sekund
+- **THEN** wszystkie ćwiczenia w treningu dostaną przerwę 90 sekund
+
+#### Scenario: Wyłączenie przerwy dla wszystkich
+- **WHEN** użytkownik wybierze opcję wyłączenia z ikony zegara, gdy trwa timer przerwy
+- **THEN** system wyłączy przerwę we wszystkich ćwiczeniach i zatrzyma trwający timer
 
 ### Requirement: Trwały zapis sesji offline-first i podgląd na Pulpicie
 System MUST zapisywać sesje treningowe lokalnie na urządzeniu natychmiast po zmianie (offline-first) oraz wyświetlać ostatnie ukończone sesje na Pulpicie z oznaczeniem partii ciała i objętości w wybranej jednostce ciężaru.
@@ -111,3 +148,63 @@ System MUST umożliwiać użytkownikowi wpisaniu opcjonalnego opisu sesji (do 50
 
 - **WHEN** użytkownik otworzy zakończoną sesję do edycji z Historii i zapisze zmiany
 - **THEN** arkusz zakończenia odtworzy zapisany opis do dalszej edycji, a zapis nadpisze go w tej samej sesji (bez duplikacji)
+
+### Requirement: Wartości z poprzedniej sesji jako tekst zastępczy serii
+System SHALL pokazywać w pustych polach ciężaru i powtórzeń każdej serii wartości tej samej serii (ten sam numer) z ostatniej ukończonej sesji zawierającej ćwiczenie o tej samej nazwie, jako przygaszony tekst zastępczy w tle pola, z uwzględnieniem tylko serii oznaczonych jako wykonane, a ciężar MUST być przeliczony z kanonicznych `kg` na aktualnie wybraną jednostkę. Wpisana przez użytkownika wartość SHALL zastępować tekst zastępczy.
+
+#### Scenario: Poprzednia sesja zawiera to ćwiczenie
+- **WHEN** użytkownik doda ćwiczenie „Wyciskanie”, a w ostatniej ukończonej sesji z tym ćwiczeniem seria nr 1 miała 60 kg i 8 powtórzeń
+- **THEN** puste pole ciężaru serii nr 1 pokaże w tle `60`, a puste pole powtórzeń `8`, w wybranej jednostce ciężaru
+
+#### Scenario: Nadpisanie wartości z poprzedniej sesji
+- **WHEN** użytkownik wpisze w pole ciężaru wartość `62.5`
+- **THEN** pole pokaże wpisaną wartość zamiast tekstu zastępczego, a zapisana seria użyje `62.5`
+
+#### Scenario: Zatwierdzenie serii bez wpisywania
+- **WHEN** użytkownik zaznaczy serię jako wykonaną, a pola ciężaru i powtórzeń są puste i mają tekst zastępczy z poprzedniej sesji
+- **THEN** system zapisze serię z wartościami z tekstu zastępczego
+
+#### Scenario: Brak danych z poprzedniej sesji
+- **WHEN** ćwiczenie nie występowało w żadnej ukończonej sesji albo poprzednia sesja miała mniej serii wykonanych niż numer bieżącej serii
+- **THEN** pola serii nie pokażą tekstu zastępczego, a zatwierdzenie pustej serii zostanie odrzucone walidacją
+
+#### Scenario: Dopasowanie nazwy ćwiczenia
+- **WHEN** nazwa ćwiczenia różni się od zapisanej wcześniej tylko wielkością liter lub spacjami na brzegach
+- **THEN** system potraktuje je jako to samo ćwiczenie
+
+### Requirement: Opcjonalne RPE serii
+System SHALL umożliwiać wpisanie opcjonalnego RPE serii jako liczby od 1 do 10 z krokiem 0,5, MUST dopuszczać puste RPE i MUST odrzucać wartości spoza zakresu lub kroku wraz ze zlokalizowanym komunikatem walidacji, a wpisane RPE SHALL być zapisane razem z serią.
+
+#### Scenario: Zapis serii z RPE
+- **WHEN** użytkownik wpisze RPE `8,5` i zaznaczy serię jako wykonaną
+- **THEN** system zapisze serię z RPE `8.5`
+
+#### Scenario: Seria bez RPE
+- **WHEN** użytkownik zaznaczy serię jako wykonaną bez wpisanego RPE
+- **THEN** system zapisze serię bez RPE i nie wyświetli błędu
+
+#### Scenario: Niepoprawne RPE
+- **WHEN** użytkownik wpisze RPE `11`, `0` lub `7,3` i spróbuje zaznaczyć serię jako wykonaną
+- **THEN** system nie oznaczy serii jako wykonanej i wyświetli zlokalizowany komunikat walidacji
+
+### Requirement: Notatka do ćwiczenia
+System SHALL umożliwiać dodanie opcjonalnej notatki tekstowej do ćwiczenia w aktywnym treningu o długości do 500 znaków, MUST zapisywać ją razem z ćwiczeniem w sesji i MUST przywracać po ponownym uruchomieniu aplikacji.
+
+#### Scenario: Dodanie notatki
+- **WHEN** użytkownik wpisze notatkę przy ćwiczeniu i zapisze trening
+- **THEN** system zapisze notatkę razem z ćwiczeniem w sesji
+
+#### Scenario: Zbyt długa notatka
+- **WHEN** użytkownik wpisze więcej niż 500 znaków
+- **THEN** system ograniczy notatkę do 500 znaków
+
+### Requirement: Zgodność wsteczna zapisanych sesji
+System MUST wczytywać zapisane wcześniej sesje bez RPE i notatek bez utraty danych oraz MUST ignorować niepoprawne wartości RPE i notatki w zapisanych danych zamiast odrzucać całą sesję.
+
+#### Scenario: Wczytanie starej sesji
+- **WHEN** w pamięci lokalnej znajduje się sesja zapisana przed dodaniem RPE i notatek
+- **THEN** system wczyta ją w całości, a serie i ćwiczenia nie będą miały RPE ani notatki
+
+#### Scenario: Uszkodzone RPE w zapisie
+- **WHEN** zapisana seria ma RPE spoza zakresu 1–10
+- **THEN** system wczyta serię bez RPE i zachowa pozostałe jej dane

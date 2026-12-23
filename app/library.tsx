@@ -116,7 +116,7 @@ export default function LibraryScreen() {
   const exercises = searchLibraryExercises(query, filter === 'all' ? undefined : filter);
 
   return (
-    <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={['bottom']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
       <FlatList
         contentContainerStyle={styles.scrollContent}
         data={exercises}
@@ -250,6 +250,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     borderRadius: 10,
     borderWidth: 1,
+    minHeight: 44,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
@@ -283,8 +284,10 @@ const styles = StyleSheet.create({
   },
   videoButton: {
     borderRadius: 10,
+    minHeight: 44,
     paddingVertical: 8,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   videoButtonText: {
     fontSize: 13,

@@ -46,8 +46,12 @@ export function SearchInput({
         style={[styles.input, compact ? styles.inputCompact : null, { color: colors.text }]}
       />
       {value.length > 0 ? (
-        <Pressable accessibilityRole="button" onPress={() => onChangeText('')} hitSlop={8}>
-          <Ionicons name="close" size={compact ? 15 : 18} color={colors.secondaryText} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={placeholder}
+          onPress={() => onChangeText('')}
+          hitSlop={12}>
+          <Ionicons name="close" size={compact ? 16 : 18} color={colors.secondaryText} />
         </Pressable>
       ) : null}
     </View>
@@ -68,7 +72,7 @@ const styles = StyleSheet.create({
     gap: 8,
     borderRadius: 10,
     paddingHorizontal: 10,
-    height: 36,
+    height: 44,
   },
   input: {
     flex: 1,

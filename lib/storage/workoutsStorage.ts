@@ -13,12 +13,16 @@ import {
 export const WORKOUTS_STORAGE_KEY = 'bettergym:workouts:v1';
 
 /** UUID v4 for session/exercise/set ids: the DB primary keys are uuid. */
+let fallbackCounter = 0;
+
 export function makeId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
-  // shortcut: fallback only where crypto.randomUUID is missing; such ids look like v4 but are timestamp-based
-  return `00000000-0000-4000-8000-${Date.now().toString(16).padStart(12, '0')}`;
+  // shortcut: fallback only where crypto.randomUUID is missing; monotonic counter prevents same-ms collisions
+  const rand = Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, '0');
+  const seq = (fallbackCounter++ & 0xffff).toString(16).padStart(4, '0');
+  return `${rand}-${seq}-4000-8000-${Date.now().toString(16).padStart(12, '0')}`;
 }
 
 function isBodyPartId(value: unknown): value is BodyPartId {

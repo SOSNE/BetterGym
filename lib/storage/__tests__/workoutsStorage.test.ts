@@ -12,6 +12,7 @@ import {
   WORKOUTS_STORAGE_KEY,
   deleteWorkoutSession,
   loadWorkoutSessions,
+  makeId,
   resetWorkoutSessions,
   saveWorkoutSession,
 } from '@/lib/storage/workoutsStorage';
@@ -120,5 +121,16 @@ describe('workoutsStorage and unitsStorage', () => {
     const fallback = await loadWeightUnitsState();
     expect(fallback.selectedUnitId).toBe('kg');
     expect(fallback.customUnits).toEqual([]);
+  });
+
+  it('generates distinct ids in the same millisecond without crypto.randomUUID', () => {
+    const originalCrypto = globalThis.crypto;
+    Object.defineProperty(globalThis, 'crypto', { value: undefined, configurable: true });
+    try {
+      const ids = Array.from({ length: 5 }, () => makeId());
+      expect(new Set(ids).size).toBe(5);
+    } finally {
+      Object.defineProperty(globalThis, 'crypto', { value: originalCrypto, configurable: true });
+    }
   });
 });

@@ -25,7 +25,10 @@ export function ActiveWorkoutBar({ currentRoute, bottomOffset = 0 }: { currentRo
       accessibilityRole="button"
       accessibilityLabel={t('workout.activeBarLabel')}
       onPress={() => router.navigate('/workout')}
-      style={[styles.bar, { backgroundColor: colors.accent, bottom: bottomOffset }]}>
+      style={[
+        styles.bar,
+        { backgroundColor: colors.accent, borderTopColor: colors.border, bottom: bottomOffset },
+      ]}>
       <Ionicons name="barbell" size={20} color={colors.onAccent} />
       <ThemedText numberOfLines={1} style={[styles.text, { color: colors.onAccent }]}>
         {title.trim() || t('workout.activeBarLabel')}
@@ -44,7 +47,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 16,
-    height: 44,
+    height: 48,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   text: {
     flex: 1,

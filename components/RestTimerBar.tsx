@@ -73,6 +73,13 @@ const styles = StyleSheet.create({
   title: { fontSize: 12, fontWeight: '600' },
   time: { fontSize: 28, fontWeight: '700', fontVariant: ['tabular-nums'] },
   actions: { flexDirection: 'row', gap: 8 },
-  action: { borderRadius: 10, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
+  action: {
+    borderRadius: 10,
+    borderWidth: 1,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    justifyContent: 'center',
+  },
   actionText: { fontSize: 14, fontWeight: '600' },
 });

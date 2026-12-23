@@ -1,6 +1,7 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet } from 'react-native';
-import Animated, { SlideInDown } from 'react-native-reanimated';
+import Animated, { SlideInDown, useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/PressableScale';
 import { ThemedText } from '@/components/ThemedText';
@@ -31,13 +32,18 @@ export function ThemedAlert({
   onCancel: () => void;
 }) {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
   if (!visible) return null;
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable style={styles.overlay} onPress={onCancel} accessibilityLabel={title}>
+      <Pressable
+        style={[styles.overlay, { paddingBottom: Math.max(20, insets.bottom + 12) }]}
+        onPress={onCancel}
+        accessibilityLabel={title}>
         <Animated.View
-          entering={SlideInDown.duration(250)}
+          entering={reduceMotion ? undefined : SlideInDown.duration(250)}
           style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <ThemedText type="defaultSemiBold" style={styles.title}>
             {title}
@@ -94,8 +100,10 @@ const styles = StyleSheet.create({
   button: {
     borderRadius: 10,
     borderWidth: 1,
+    minHeight: 44,
     paddingVertical: 12,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   buttonText: {
     fontSize: 15,

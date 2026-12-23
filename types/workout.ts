@@ -70,6 +70,7 @@ export interface WorkoutPlanExercise {
 export interface WorkoutPlan {
   id: string;
   title: string;
+  group?: string;
   exercises: WorkoutPlanExercise[];
   createdAt: string;
 }

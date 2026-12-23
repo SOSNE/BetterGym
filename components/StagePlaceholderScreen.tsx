@@ -13,6 +13,8 @@ export interface StagePlaceholderScreenProps {
   stageBadge: string;
   icon: ComponentProps<typeof Ionicons>['name'];
   highlights: string[];
+  /** Render directly inside a parent ScrollView without nested safe area/padding. */
+  embedded?: boolean;
 }
 
 /**
@@ -25,54 +27,63 @@ export function StagePlaceholderScreen({
   stageBadge,
   icon,
   highlights,
+  embedded = false,
 }: StagePlaceholderScreenProps) {
   const { colors } = useTheme();
+
+  const body = (
+    <>
+      <View style={styles.headerRow}>
+        <View style={[styles.iconBadge, { backgroundColor: colors.accentMuted }]}>
+          <Ionicons name={icon} size={24} color={colors.accent} />
+        </View>
+        <View style={styles.headerText}>
+          <ThemedText type="title">{title}</ThemedText>
+          <ThemedText style={{ color: colors.secondaryText }}>{subtitle}</ThemedText>
+        </View>
+      </View>
+
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}>
+        <View style={[styles.pill, { backgroundColor: colors.accentMuted }]}>
+          <ThemedText style={[styles.pillText, { color: colors.accent }]}>
+            {stageBadge}
+          </ThemedText>
+        </View>
+        <ThemedText style={[styles.description, { color: colors.text }]}>
+          {description}
+        </ThemedText>
+      </View>
+
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.secondaryBackground, borderColor: colors.border },
+        ]}>
+        {highlights.map((item) => (
+          <View key={item} style={styles.highlightRow}>
+            <View style={[styles.dot, { backgroundColor: colors.accent }]} />
+            <ThemedText style={[styles.highlightText, { color: colors.text }]}>
+              {item}
+            </ThemedText>
+          </View>
+        ))}
+      </View>
+    </>
+  );
+
+  if (embedded) {
+    return <View style={styles.embeddedContent}>{body}</View>;
+  }
 
   return (
     <SafeAreaView
       edges={['top']}
       style={[styles.safeArea, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.headerRow}>
-          <View style={[styles.iconBadge, { backgroundColor: colors.accentMuted }]}>
-            <Ionicons name={icon} size={24} color={colors.accent} />
-          </View>
-          <View style={styles.headerText}>
-            <ThemedText type="title">{title}</ThemedText>
-            <ThemedText style={{ color: colors.secondaryText }}>{subtitle}</ThemedText>
-          </View>
-        </View>
-
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: colors.card, borderColor: colors.border },
-          ]}>
-          <View style={[styles.pill, { backgroundColor: colors.accentMuted }]}>
-            <ThemedText style={[styles.pillText, { color: colors.accent }]}>
-              {stageBadge}
-            </ThemedText>
-          </View>
-          <ThemedText style={[styles.description, { color: colors.text }]}>
-            {description}
-          </ThemedText>
-        </View>
-
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: colors.secondaryBackground, borderColor: colors.border },
-          ]}>
-          {highlights.map((item) => (
-            <View key={item} style={styles.highlightRow}>
-              <View style={[styles.dot, { backgroundColor: colors.accent }]} />
-              <ThemedText style={[styles.highlightText, { color: colors.text }]}>
-                {item}
-              </ThemedText>
-            </View>
-          ))}
-        </View>
-      </ScrollView>
+      <ScrollView contentContainerStyle={styles.scrollContent}>{body}</ScrollView>
     </SafeAreaView>
   );
 }
@@ -84,6 +95,9 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: 20,
     gap: 16,
+  },
+  embeddedContent: {
+    gap: 14,
   },
   headerRow: {
     flexDirection: 'row',

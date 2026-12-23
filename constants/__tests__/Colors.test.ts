@@ -39,6 +39,7 @@ describe('Muted theme palette and WCAG contrast', () => {
         const base = BaseColors[scheme];
 
         expect(getContrastRatio(tokens.primary, tokens.onPrimary)).toBeGreaterThanOrEqual(4.5);
+        expect(getContrastRatio(tokens.primary, tokens.primaryMuted)).toBeGreaterThanOrEqual(4.5);
         expect(getContrastRatio(tokens.primary, base.background)).toBeGreaterThanOrEqual(3.0);
         expect(getContrastRatio(base.text, tokens.primaryMuted)).toBeGreaterThanOrEqual(4.5);
         if (accentId !== 'azure') {

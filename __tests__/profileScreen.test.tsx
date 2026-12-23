@@ -116,6 +116,8 @@ describe('ProfileScreen', () => {
       expect(
         instanceText(tree.root.findByProps({ testID: 'profile-stat-volume' }).children)
       ).toContain('500');
+      expect(tree.root.findAllByProps({ testID: 'volume-chart' }).length).toBeGreaterThan(0);
+      expect(tree.root.findAllByProps({ testID: 'progress-pr-wyciskanie' }).length).toBeGreaterThan(0);
     } finally {
       tree.unmount();
     }

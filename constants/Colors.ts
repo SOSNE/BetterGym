@@ -55,7 +55,7 @@ export const BaseColors: Record<'light' | 'dark', BasePalette> = {
     background: '#0B0E13',
     secondaryBackground: '#1A2029',
     card: '#141922',
-    border: '#242C37',
+    border: '#2E3746',
     icon: '#98A2B3',
     tabIconDefault: '#7C8696',
     success: '#78A697',
@@ -73,7 +73,7 @@ export const AccentPresets: Record<AccentId, AccentPreset> = {
       onPrimary: '#FFFFFF',
     },
     dark: {
-      primary: '#3B82F6',
+      primary: '#4A8EF7',
       primaryMuted: '#16273F',
       onPrimary: '#06101F',
     },

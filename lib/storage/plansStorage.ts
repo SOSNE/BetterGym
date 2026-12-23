@@ -42,9 +42,14 @@ function sanitizePlan(raw: unknown): WorkoutPlan | null {
   if (typeof record.id !== 'string' || typeof record.title !== 'string' || !record.title.trim()) {
     return null;
   }
+  const group =
+    typeof record.group === 'string' && record.group.trim()
+      ? record.group.trim().slice(0, 40)
+      : undefined;
   return {
     id: record.id,
     title: record.title.trim(),
+    ...(group ? { group } : {}),
     exercises: Array.isArray(record.exercises)
       ? record.exercises.map(sanitizePlanExercise).filter((e): e is WorkoutPlanExercise => e !== null)
       : [],
